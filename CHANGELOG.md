@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
+### Added
+
+- **One-command install.** Each version tag now makes a GitHub release with a ready-made npm package (`safetycatch-clipboard-guard-<version>.tgz`) and `SHA256SUMS.txt`, built by `.github/workflows/release.yml` from the tagged source after the full check. Install with `npm install -g <address of the .tgz>` (README, "Install"); no pnpm, no build and no copy of the engine are needed, and `safetycatch-desktop` works in any folder. `scripts/pack.ts` (`pnpm run release:pack`) makes the package with a package.json that has no build scripts or development tools, then installs it into a throw-away folder and starts it before anything is published.
+
 ### Changed
 
 - Built with detection engine 0.1.19. The guard also sees through PowerShell and cmd.exe tricks that build a command name while it runs: `'iZZex'.Replace('ZZ','')`, `('i','e','x') -join ''`, `set a=…` then `%a%` or `%a:~0,3%`, and `$a = 'iex'; & $a`. On the engine's honest command sets nothing changed.

@@ -9,3 +9,5 @@ Thumbs.db
 .env.*
 .vscode/
 .idea/
+# the release download, made by scripts/pack.ts
+release/

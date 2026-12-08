@@ -13,7 +13,22 @@ Everything happens on your computer. Nothing is uploaded. There is no account an
 
 ## Install and run
 
-You need [Node.js](https://nodejs.org/) 22.18 or newer. Windows PowerShell 5.1 is already part of Windows. No administrator rights are needed and no program is built or installed on your machine. (The helper only has Windows PowerShell compile, in memory, a one-line declaration of the Windows function that counts clipboard changes; see [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).)
+You need Windows 10 or 11 and [Node.js](https://nodejs.org/) 22.18 or newer (the LTS installer from nodejs.org). Windows PowerShell 5.1 is already part of Windows. No administrator rights are needed, and no native program is built or installed: it runs on Node.js. (The helper only has Windows PowerShell compile, in memory, a one-line declaration of the Windows function that counts clipboard changes; see [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).)
+
+Open **Command Prompt** (Start, type `cmd`) and install it with one command. The line for the newest version is always on the [latest release](https://github.com/safetycatch/safetycatch-clipboard-guard/releases/latest).
+
+```bat
+npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.2.0/safetycatch-clipboard-guard-0.2.0.tgz
+
+rem run the guard in this window (Ctrl+C stops it)
+safetycatch-desktop start
+```
+
+If PowerShell answers "running scripts is disabled on this system", use Command Prompt instead: PowerShell blocks the small launcher files npm adds, Command Prompt does not.
+
+To remove it later: `safetycatch-desktop cleanup --data` (takes away the startup shortcut, settings and logs), then `npm uninstall -g safetycatch-clipboard-guard`. To update, run the install line of the newer release.
+
+To build it from source instead:
 
 ```powershell
 # in the SafetyCatch folder, once
@@ -24,9 +39,9 @@ cd safetycatch-clipboard-guard; pnpm install --frozen-lockfile;  pnpm run build
 node dist\safetycatch-desktop.mjs start
 ```
 
-You will see a line such as `SafetyCatch Desktop 0.1.0 is running. Clipboard guard: remove dangerous commands and warn. Browser watch: on.` Leave the window open, or let it start by itself when you sign in (next section).
+You will see a line such as `SafetyCatch Desktop 0.2.0 is running. Clipboard guard: remove dangerous commands and warn. Browser watch: on.` Leave the window open, or let it start by itself when you sign in (next section).
 
-The examples below write `safetycatch-desktop` for short; until the package is installed globally that means `node dist\safetycatch-desktop.mjs`.
+If you built it from source, `safetycatch-desktop` in the examples below means `node dist\safetycatch-desktop.mjs`.
 
 ### Start it when you sign in
 

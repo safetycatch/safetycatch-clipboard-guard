@@ -68,7 +68,7 @@ test('starting: the lock is taken, watching is switched on, the status file says
     assert.equal(status?.state, 'running');
     assert.equal(status?.pid, process.pid);
     assert.equal(status?.helper, 'running');
-    assert.match(s.lines[0]!, /SafetyCatch Desktop 0\.1\.0 is running/);
+    assert.ok(s.lines[0]!.includes(`SafetyCatch Desktop ${PRODUCT.version} is running`), s.lines[0]);
     assert.deepEqual(s.tasks.map((t) => t.ms).sort((a, b) => a - b), [1000, 5000]);
     await s.svc.stop();
     assert.equal(s.store.readStatus()?.state, 'stopped');
@@ -580,7 +580,7 @@ test('start runs until asked to stop, then exits cleanly', async () => {
     const running = c.run('start');
     await flush(60);
     assert.ok(c.state.stopHandler, 'Ctrl+C is wired up');
-    assert.ok(c.out.some((l) => /^\[\d\d:\d\d:\d\d\] SafetyCatch Desktop 0\.1\.0 is running/.test(l)));
+    assert.ok(c.out.some((l) => /^\[\d\d:\d\d:\d\d\] /.test(l) && l.includes(`SafetyCatch Desktop ${PRODUCT.version} is running`)));
     assert.ok(c.out.some((l) => /Press Ctrl\+C to stop/.test(l)));
     c.state.stopHandler!();
     assert.equal(await running, EXIT.ok);
