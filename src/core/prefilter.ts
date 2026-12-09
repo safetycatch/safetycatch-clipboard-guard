@@ -58,6 +58,9 @@ const COMMAND_WORDS = [
   'openssl', 'gunzip', 'nohup', 'setsid', 'telnet', 'busybox', 'urlopen', 'urlretrieve', 'resolve-dnsname',
   // remote-control tools and other things the engine has rules for
   'anydesk', 'teamviewer', 'screenconnect', 'rustdesk', 'ngrok', 'eth_call', 'pastebin',
+  // engine 0.1.21: download-warning removal, browser tampering, AI agents started without their safety prompts
+  'unblock-file', 'zone\\.identifier', 'secure preferences', 'load-extension', 'remote-debugging-(?:port|pipe)',
+  'dangerously-[a-z-]{4,60}', 'trust-all-tools', 'allow-all-tools', 'bypasspermissions',
   // this program: a pasted command that weakens the guard is itself suspicious
   'safetycatch-desktop',
 ];

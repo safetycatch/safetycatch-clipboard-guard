@@ -18,13 +18,13 @@ You need Windows 10 or 11 and [Node.js](https://nodejs.org/) 22.18 or newer (the
 Open **Command Prompt** (Start, type `cmd`) and install it with one command. The line for the newest version is always on the [latest release](https://github.com/safetycatch/safetycatch-clipboard-guard/releases/latest).
 
 ```bat
-npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.2.1/safetycatch-clipboard-guard-0.2.1.tgz
+npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.2.2/safetycatch-clipboard-guard-0.2.2.tgz
 
 rem run the guard in this window (Ctrl+C stops it)
 safetycatch-desktop start
 ```
 
-To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.2.1.tgz -R safetycatch/safetycatch-clipboard-guard`.
+To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.2.2.tgz -R safetycatch/safetycatch-clipboard-guard`.
 
 If PowerShell answers "running scripts is disabled on this system", use Command Prompt instead: PowerShell blocks the small launcher files npm adds, Command Prompt does not.
 
@@ -41,7 +41,7 @@ cd safetycatch-clipboard-guard; pnpm install --frozen-lockfile;  pnpm run build
 node dist\safetycatch-desktop.mjs start
 ```
 
-You will see a line such as `SafetyCatch Desktop 0.2.1 is running. Clipboard guard: remove dangerous commands and warn. Browser watch: on.` Leave the window open, or let it start by itself when you sign in (next section).
+You will see a line such as `SafetyCatch Desktop 0.2.2 is running. Clipboard guard: remove dangerous commands and warn. Browser watch: on.` Leave the window open, or let it start by itself when you sign in (next section).
 
 If you built it from source, `safetycatch-desktop` in the examples below means `node dist\safetycatch-desktop.mjs`.
 

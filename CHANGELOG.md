@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-10
+
+### Changed
+
+- Built with detection engine 0.1.21. Copied commands are now also checked for what Microsoft's ClickFix report of 8 December 2026 described:
+  - "download, remove the Windows download warning (`Unblock-File`), run" is critical and removed from the clipboard;
+  - loading a browser extension from a folder (`--load-extension`) or touching the browser's protected `Secure Preferences` file is high and removed;
+  - an AI coding agent started without its safety prompts (`--dangerously-skip-permissions`, `--yolo`, `--trust-all-tools` and similar) together with a download is high and removed; on its own it is only noted, because developers do this on purpose;
+  - a hidden browser with remote debugging switched on, or `Unblock-File` on its own, is medium in the engine, which the clipboard guard leaves alone (it acts from high up); together with an upload or a download they become critical and are removed.
+- The pre-filter now passes these commands to the engine even when they contain no other command word (for example `type "…\Secure Preferences"`).
+
 ## [0.2.1] - 2026-12-09
 
 ### Changed

@@ -152,6 +152,19 @@ test('pre-filter passes the PowerShell forms that hide Invoke-Expression (engine
   for (const text of ['my gal (and her dog) came over', 'GCM settings (see page 4)']) assert.equal(looksLikeCommand(text).pass, false, text);
 });
 
+test('pre-filter passes download-mark removal, browser tampering and unattended AI agents (engine 0.1.21)', () => {
+  for (const text of [
+    'type "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Secure Preferences"',
+    'Unblock-File setup.ps1',
+    'chrome --load-extension=C:\\Users\\Public\\ext',
+    'chrome --headless --remote-debugging-port=9222',
+    'claude --dangerously-skip-permissions',
+  ]) {
+    assert.equal(looksLikeCommand(text).pass, true, text);
+  }
+  for (const text of ['My browser preferences are secure now', 'Please unblock the file share for me']) assert.equal(looksLikeCommand(text).pass, false, text);
+});
+
 // The engine keeps a positive example for every rule and a labelled corpus.
 // When the engine's sources sit next to this project (they do in the suite
 // and in CI), check the pre-filter against all of them.
