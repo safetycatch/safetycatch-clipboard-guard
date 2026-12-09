@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-09
+
+### Changed
+
+- Built with detection engine 0.1.20. A copied `git config --global init.templateDir …` or `git config --global core.hooksPath …` command (Git hooks for every repository on the computer, used by the SANDWORM_MODE npm worm in February 2026) is now rated medium (`check-clipboard` exit code 1). Reading or removing the setting stays quiet.
+
+### Added
+
+- **Signed build provenance** for the release download: `gh attestation verify safetycatch-clipboard-guard-0.2.1.tgz -R safetycatch/safetycatch-clipboard-guard` checks that the file was built by this repository's release workflow from the tagged commit.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

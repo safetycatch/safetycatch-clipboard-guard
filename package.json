@@ -1,6 +1,6 @@
 {
   "name": "safetycatch-clipboard-guard",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Desktop guard of the SafetyCatch suite: warns about and removes dangerous paste-and-run commands on the clipboard (ClickFix, FileFix) and raises an alarm when a browser is started in a remote-control mode used to steal sign-in cookies. Windows first.",
   "license": "Apache-2.0",
   "author": "The SafetyCatch Authors",
