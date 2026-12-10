@@ -9,7 +9,7 @@ export const PRODUCT = {
   name: 'SafetyCatch Desktop',
   shortName: 'SafetyCatch',
   cli: 'safetycatch-desktop',
-  version: '0.3.0',
+  version: '0.4.0',
   /** Application identity Windows shows notifications under (per-user registry key). */
   appId: 'SafetyCatch.Desktop',
   /** File name (without .lnk) of the optional Startup-folder shortcut. */

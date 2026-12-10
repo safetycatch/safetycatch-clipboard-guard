@@ -79,6 +79,50 @@ export function clipboardAlert(input: ClipboardAlertInput): NotifyRequest {
   };
 }
 
+export interface CoinAlertInput {
+  locale: string;
+  kind: 'swap' | 'lookalike' | 'phrase';
+  outcome: ClipboardOutcome;
+  /** When a recovery phrase is taken off the clipboard. */
+  clearSeconds: number;
+  style: NotifyStyle;
+}
+
+/** Alert for a swapped or look-alike wallet address or a recovery phrase. Fixed sentences only: never the address or the words. */
+export function coinAlert(input: CoinAlertInput): NotifyRequest {
+  const { locale, kind, outcome } = input;
+  let title: string;
+  let body: string;
+  let why: string;
+  let steps: string[];
+  if (kind === 'swap') {
+    title = t(locale, 'coin.swap.title');
+    body = t(locale, outcome === 'neutralized' ? 'coin.swap.body.neutralized' : outcome === 'warned' ? 'coin.swap.body.warned' : 'coin.swap.body.failed');
+    why = t(locale, 'coin.swap.why');
+    steps = [t(locale, 'coin.swap.long.do'), t(locale, 'coin.swap.long.ok')];
+  } else if (kind === 'lookalike') {
+    title = t(locale, 'coin.lookalike.title');
+    body = t(locale, 'coin.lookalike.body');
+    why = t(locale, 'coin.lookalike.why');
+    steps = [t(locale, 'coin.lookalike.long.do')];
+  } else {
+    title = t(locale, 'coin.phrase.title');
+    body = outcome === 'neutralized' ? t(locale, 'coin.phrase.body.neutralized', { seconds: input.clearSeconds }) : t(locale, 'coin.phrase.body.warned');
+    why = t(locale, 'coin.phrase.why');
+    steps = [t(locale, 'coin.phrase.long.do')];
+  }
+  return {
+    tag: 'crypto',
+    style: input.style,
+    title,
+    body,
+    more: why,
+    long: [body, '', why, '', ...steps, '', t(locale, 'coin.long.off')].join('\n'),
+    closeLabel: t(locale, 'alert.close'),
+    rightToLeft: isRtl(locale),
+  };
+}
+
 export interface BrowserAlertInput {
   locale: string;
   /** Display name from our own browser table, never from the process. */

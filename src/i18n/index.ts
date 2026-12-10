@@ -27,6 +27,7 @@ const CATALOGS: Readonly<Record<UiLocale, PartialCatalog>> = { en: EN, es: ES, f
 export const REQUIRED_KEYS: readonly MessageKey[] = (Object.keys(EN) as MessageKey[]).filter(
   (k) =>
     k.startsWith('clip.') ||
+    k.startsWith('coin.') ||
     k.startsWith('browser.') ||
     k.startsWith('remote.') ||
     k === 'alert.close' ||
@@ -120,8 +121,12 @@ export function isShellInert(text: string): boolean {
   return first.length > 0 && !PROGRAM_LIKE_FIRST_WORD.test(first);
 }
 
-/** The warning sentence that replaces a dangerous command on the clipboard. */
-export function neutralText(locale: string): string {
-  const text = t(locale, 'clip.neutral');
-  return isShellInert(text) ? text : EN['clip.neutral'];
+/** Texts the guard itself puts on the clipboard. */
+export type NeutralKey = 'clip.neutral' | 'coin.neutral' | 'coin.cleared';
+export const NEUTRAL_KEYS: readonly NeutralKey[] = ['clip.neutral', 'coin.neutral', 'coin.cleared'];
+
+/** The warning sentence that replaces a dangerous command (or a swapped address, or a recovery phrase) on the clipboard. */
+export function neutralText(locale: string, key: NeutralKey = 'clip.neutral'): string {
+  const text = t(locale, key);
+  return isShellInert(text) ? text : EN[key];
 }

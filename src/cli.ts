@@ -294,6 +294,7 @@ function cmdStatus(s: Session, p: Parsed): number {
   s.say('status.mode', { mode: t(locale, modeKey) });
   s.say('status.browsers', { browsers: t(locale, s.config.browserWatch ? 'word.on' : 'word.off') });
   s.say('status.remote', { remote: t(locale, s.config.remoteWatch ? 'word.on' : 'word.off') });
+  s.say('status.crypto', { crypto: t(locale, s.config.cryptoWatch ? 'word.on' : 'word.off') });
   s.say(startup ? 'status.startup.yes' : 'status.startup.no');
   s.say('status.datadir', { dir: store.dir });
   if (s.problems.length > 0) s.say('config.problems', { keys: s.problems.join(', ') });

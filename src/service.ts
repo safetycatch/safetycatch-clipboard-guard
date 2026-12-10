@@ -206,6 +206,7 @@ export class GuardService {
   async tick(): Promise<void> {
     if (!this.#running) return;
     this.#guard.expire();
+    await this.#guard.sweep();
     await this.#checkClipboardHealth();
     // stop() may have run while the helper was being asked: do not write a
     // "running" status over the "stopped" one.
@@ -344,7 +345,11 @@ export class GuardService {
 
   #reportClipboard(outcome: GuardOutcome): void {
     const params = { level: outcome.level ?? 'high', rules: (outcome.rules ?? []).join(', ') };
-    if (outcome.action === 'neutralized') this.#say('svc.clip.blocked', params);
+    const coin = outcome.rules?.find((r) => r.startsWith('coin.'));
+    if (coin === 'coin.swap') this.#say('svc.coin.swap', params);
+    else if (coin === 'coin.lookalike') this.#say('svc.coin.lookalike', params);
+    else if (coin === 'coin.phrase') this.#say('svc.coin.phrase');
+    else if (outcome.action === 'neutralized') this.#say('svc.clip.blocked', params);
     else if (outcome.action === 'warned') this.#say('svc.clip.warned', params);
     else if (outcome.action === 'neutralize-failed') this.#say('svc.clip.failed', params);
     else if (outcome.action === 'unchecked') this.#say('svc.clip.unchecked');

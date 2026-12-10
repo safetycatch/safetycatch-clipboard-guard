@@ -21,6 +21,8 @@ export interface Config {
   browserWatch: boolean;
   /** Say so when a remote-control program (AnyDesk, Quick Assist...) starts. */
   remoteWatch: boolean;
+  /** Warn about swapped and look-alike wallet addresses and about recovery phrases on the clipboard. */
+  cryptoWatch: boolean;
   /** How alerts are shown. `toast` falls back to a window when notifications are turned off. */
   notify: NotifyStyle;
   /** `auto` (follow the system) or one of the catalog languages. */
@@ -37,6 +39,7 @@ export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
   mode: 'neutralize',
   browserWatch: true,
   remoteWatch: true,
+  cryptoWatch: true,
   notify: 'toast',
   language: 'auto',
   clipboardIntervalMs: 250,
@@ -85,6 +88,7 @@ const SPECS: Readonly<Record<keyof Config, KeySpec>> = {
   mode: oneOf(['neutralize', 'warn', 'off'] as const),
   browserWatch: onOff,
   remoteWatch: onOff,
+  cryptoWatch: onOff,
   notify: oneOf(['toast', 'window', 'both'] as const),
   language: {
     allowed: `auto | ${UI_LOCALES.join(' | ')}`,
@@ -166,5 +170,5 @@ export function displayValue(config: Config, key: keyof Config): string {
 /** True when changing from `before` to `after` gives less protection (needs a deliberate confirmation). */
 export function weakens(before: Config, after: Config): boolean {
   const rank: Record<GuardMode, number> = { neutralize: 2, warn: 1, off: 0 };
-  return rank[after.mode] < rank[before.mode] || (before.browserWatch && !after.browserWatch) || (before.remoteWatch && !after.remoteWatch);
+  return rank[after.mode] < rank[before.mode] || (before.browserWatch && !after.browserWatch) || (before.remoteWatch && !after.remoteWatch) || (before.cryptoWatch && !after.cryptoWatch);
 }

@@ -35,6 +35,8 @@ import path from 'node:path';
 
 import { analyzeCommand } from 'safetycatch-engine';
 
+import { PHRASE_CLEAR_MS } from '../src/core/clipboard-guard.ts';
+import { EN } from '../src/i18n/en.ts';
 import { neutralText } from '../src/i18n/index.ts';
 import type { AdapterHandlers, ClipboardEvent, NotifyRequest, NotifyResult, PlatformAdapter, SetClipboardOptions, SetClipboardResult } from '../src/platform/adapter.ts';
 import { createProfileInspector } from '../src/platform/profile-inspector.ts';
@@ -95,6 +97,10 @@ function check(name: string, ok: boolean, note = ''): boolean {
 const join = (...parts: string[]): string => parts.join('');
 const nonce = randomBytes(4).toString('hex');
 const MARKER = `SafetyCatch smoke marker ${nonce}`;
+/** Example addresses from the Bitcoin wiki and the public BIP-39 test vector. */
+const SWAP_FROM = '1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2';
+const SWAP_TO = '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy';
+const TEST_PHRASE = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 const LURE = join('I am not a ro', 'bot - reCAP', 'TCHA Verification ID: ', String(100000 + (Number.parseInt(nonce, 16) % 899999)));
 /** Harmless by construction: prints "ok". The engine rates it high (0.1.0) or critical (0.1.1) because of the fake-verification wording next to a command. */
 const HARMLESS_COMMAND = join('cmd /c echo ok', ' # ', LURE);
@@ -304,6 +310,35 @@ async function run(): Promise<void> {
   check('private content is reported without its text', privateEvent?.kind === 'private' && privateEvent.text === null);
   check('private content is not analysed and raises no alert', guard.counters.private === c0.private + 1 && guard.counters.analysed === c0.analysed && guard.counters.alerts === c0.alerts);
 
+  // ---- a wallet address swapped for another one a moment after the copy (what "clipper" malware does).
+  // Published example addresses (Bitcoin wiki); nothing is sent anywhere.
+  say('Copying a test wallet address, then a different one right after it (a slow "clipper")...');
+  c0 = { ...guard.counters };
+  const coinWrites = observed.writes.length;
+  const coinNotes = observed.notifications.length;
+  await other.setClipboardText(SWAP_FROM, { markPrivate: false });
+  await until(() => guard.counters.events > c0.events, 4_000);
+  await other.setClipboardText(SWAP_TO, { markPrivate: false });
+  const swapped = await until(() => observed.writes.length > coinWrites && observed.writes[coinWrites]!.result !== null, 6_000);
+  const coinWrite = observed.writes[coinWrites];
+  check('swapped wallet address: removed and replaced by the notice, marked private', swapped && coinWrite?.result?.replaced === true && coinWrite.text === neutralText('en', 'coin.neutral') && coinWrite.options.markPrivate === true);
+  check('swapped wallet address: no longer readable on the clipboard', (await other.readClipboard()).text === null);
+  await until(() => observed.notifications.length > coinNotes && observed.notifications[coinNotes]!.result !== null, 25_000);
+  const coinNote = observed.notifications[coinNotes];
+  check('swapped wallet address: the notification names the swap and shows no address', coinNote?.request.title === EN['coin.swap.title'] && coinNote.result?.delivered === true && ![SWAP_FROM, SWAP_TO].some((a) => JSON.stringify(coinNote.request).includes(a.slice(1, 8))));
+
+  // ---- a wallet recovery phrase (the public BIP-39 test vector) is warned about and cleared after a minute.
+  say('Copying a test recovery phrase (the public BIP-39 test vector); it should be cleared after about a minute...');
+  const phraseWrites = observed.writes.length;
+  const phraseNotes = observed.notifications.length;
+  await other.setClipboardText(TEST_PHRASE, { markPrivate: false });
+  await until(() => observed.notifications.length > phraseNotes && observed.notifications[phraseNotes]!.result !== null, 25_000);
+  check('recovery phrase: warned about', observed.notifications[phraseNotes]?.request.title === EN['coin.phrase.title']);
+  check('recovery phrase: still there before the minute is up', observed.writes.length === phraseWrites && (await other.readClipboard()).text === TEST_PHRASE);
+  const cleared = await until(() => observed.writes.length > phraseWrites && observed.writes[phraseWrites]!.result !== null, PHRASE_CLEAR_MS + 15_000);
+  check('recovery phrase: taken off the clipboard after a minute', cleared && observed.writes[phraseWrites]?.text === neutralText('en', 'coin.cleared') && (await other.readClipboard()).text === null);
+  check('no wallet address or phrase in any file', ![SWAP_FROM, SWAP_TO, 'abandon'].some((x) => readdirSync(store.dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).some((e) => readFileSync(path.join(e.parentPath, e.name), 'utf8').includes(x))));
+
   // ---- the browser watch ran on live data.
   await until(() => service.watcher.counters.processes > 0, 8_000);
   const w = service.watcher.counters;
@@ -384,7 +419,8 @@ if (refused) {
   say(`\n${checks.length - failed.length} of ${checks.length} checks passed.${failed.length > 0 ? ` Failed: ${failed.map((c) => c.name).join('; ')}` : ''}`);
   if (clipboardTouched) {
     say('Note: if Windows clipboard history is on, the test texts of this run are now in it (press Win+V). They are harmless:');
-    say('the marker, a command that prints "ok", and a look-alike command pointing at a domain that cannot exist. Remove them there if you like.');
+    say('the marker, a command that prints "ok", a look-alike command pointing at a domain that cannot exist, two example Bitcoin addresses from the Bitcoin wiki');
+    say('and the public BIP-39 test phrase ("abandon ... about", which anyone can look up, so never use it for a real wallet). Remove them there if you like.');
   }
   process.exitCode = failure || failed.length > 0 ? 1 : 0;
 }

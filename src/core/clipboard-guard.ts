@@ -11,6 +11,8 @@
 //   - Text that does not look like a command is dropped at once.
 //   - Only when a dangerous command was replaced is its text kept, in memory,
 //     for a limited time, so that the person can deliberately restore it.
+//   - Of a copied wallet address only a salted hash and its first and last
+//     few characters are kept, in memory, to notice a swap or a look-alike.
 
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -21,8 +23,9 @@ import { neutralText } from '../i18n/index.ts';
 import type { ClipboardEvent, NotifyRequest, NotifyResult, SetClipboardOptions, SetClipboardResult } from '../platform/adapter.ts';
 import { CLIPBOARD_TEXT_CAP } from '../product.ts';
 import { cleanRuleIds, type AlertAction, type AlertRecord } from './alert-log.ts';
-import { clipboardAlert, type ClipboardOutcome } from './alert-text.ts';
+import { clipboardAlert, coinAlert, type ClipboardOutcome } from './alert-text.ts';
 import { analysisWindows, privacyReason, SELF_PROTECT_RULE, weakensGuard } from './clipboard-policy.ts';
+import { END_CHARS, isRecoveryPhrase, looksAlike, walletAddress, type AddressFamily } from './crypto-clip.ts';
 import { looksLikeCommand, type PrefilterReason } from './prefilter.ts';
 
 type GuardAction =
@@ -42,7 +45,9 @@ type GuardAction =
   | 'warned'
   | 'neutralize-failed'
   /** Dangerous, but the clipboard had already changed again before it could be replaced. */
-  | 'superseded';
+  | 'superseded'
+  /** A wallet address or recovery phrase that needed no alert. */
+  | 'coin';
 
 export interface GuardOutcome {
   action: GuardAction;
@@ -94,6 +99,19 @@ export interface GuardDeps {
 
 /** The same text within this time is handled again without a second alert. */
 export const REPEAT_WINDOW_MS = 30_000;
+/** A different address of the same kind this soon after a copied address is a swap ("clipper" malware). */
+export const SWAP_WINDOW_MS = 2_000;
+/** A recovery phrase is taken off the clipboard after this long (neutralize mode). */
+export const PHRASE_CLEAR_MS = 60_000;
+/** How many copied addresses are remembered (in memory) for the look-alike check. */
+const KNOWN_ADDRESSES = 64;
+
+interface KnownAddress {
+  family: AddressFamily;
+  key: string;
+  head: string;
+  tail: string;
+}
 const UNCHECKED_REPORT_MS = 60_000;
 
 export interface Assessment {
@@ -144,6 +162,9 @@ export class ClipboardGuard {
   #lastUncheckedReport = Number.NEGATIVE_INFINITY;
   #queue: Promise<unknown> = Promise.resolve();
   #salt = randomBytes(16);
+  #addresses: KnownAddress[] = [];
+  #lastAddress: (KnownAddress & { at: number }) | null = null;
+  #phrase: { seq: number; at: number } | null = null;
   lastAlertAt: number | null = null;
 
   constructor(deps: GuardDeps) {
@@ -176,6 +197,32 @@ export class ClipboardGuard {
   /** Forget the blocked text now (shutdown). */
   forget(): void {
     this.#blocked = null;
+    this.#addresses = [];
+    this.#lastAddress = null;
+    this.#phrase = null;
+  }
+
+  /**
+   * Take a recovery phrase off the clipboard once its time is up, if the
+   * clipboard still holds it. Called regularly by the service. Never throws.
+   */
+  sweep(): Promise<void> {
+    const run = this.#queue.then(() => this.#clearPhrase());
+    this.#queue = run.catch(() => undefined);
+    return run.catch(() => undefined);
+  }
+
+  async #clearPhrase(): Promise<void> {
+    const phrase = this.#phrase;
+    if (!phrase || this.#deps.now() - phrase.at < PHRASE_CLEAR_MS) return;
+    this.#phrase = null;
+    if (this.#deps.config().mode !== 'neutralize' || !this.#deps.config().cryptoWatch) return;
+    try {
+      const { replaced } = await this.#deps.setClipboardText(neutralText(this.#deps.locale(), 'coin.cleared'), { markPrivate: true, ifSeq: phrase.seq });
+      if (replaced) this.#log('cleared', 'high', ['coin.phrase']);
+    } catch {
+      // Best effort: the alert already told the person to copy something else.
+    }
   }
 
   /**
@@ -212,12 +259,22 @@ export class ClipboardGuard {
     const config = this.#deps.config();
     if (config.mode === 'off') return { action: 'off' };
     if (event.kind === 'private' || privacyReason(event) !== null) {
+      this.#lastAddress = null;
       this.counters.private++;
       return { action: 'private' };
     }
+    // Any change of the clipboard means a waiting recovery phrase is gone.
+    if (this.#phrase && this.#phrase.seq !== event.seq) this.#phrase = null;
     const text = event.text;
+    // A swap replaces one address directly with another: anything else in between ends the watch.
+    if (event.kind !== 'text' || typeof text !== 'string' || walletAddress(text) === null) this.#lastAddress = null;
     if (event.kind !== 'text' || typeof text !== 'string' || text.length === 0) return { action: 'none' };
     this.counters.events++;
+
+    if (config.cryptoWatch) {
+      const coin = await this.#coin(event, text);
+      if (coin) return coin;
+    }
 
     const filter = looksLikeCommand(text);
     if (!filter.pass) {
@@ -233,9 +290,7 @@ export class ClipboardGuard {
     }
 
     const now = this.#deps.now();
-    const key = createHash('sha256').update(this.#salt).update(text, 'utf8').digest('base64');
-    const repeated = this.#lastAlert !== null && this.#lastAlert.key === key && now - this.#lastAlert.at < REPEAT_WINDOW_MS;
-    this.#lastAlert = { key, at: now };
+    const repeated = this.#repeated(text, now);
     const { level, rules } = assessment;
 
     let action: GuardAction;
@@ -284,6 +339,101 @@ export class ClipboardGuard {
       notified = false;
     }
     const outcome: GuardOutcome = { action, level, rules, repeated: false, notified };
+    this.#deps.report?.(outcome);
+    return outcome;
+  }
+
+  /** True when the same text was alerted on moments ago (and remembers this one). */
+  #repeated(text: string, now: number): boolean {
+    const key = this.#hash(text);
+    const repeated = this.#lastAlert !== null && this.#lastAlert.key === key && now - this.#lastAlert.at < REPEAT_WINDOW_MS;
+    this.#lastAlert = { key, at: now };
+    return repeated;
+  }
+
+  #hash(text: string): string {
+    return createHash('sha256').update(this.#salt).update(text, 'utf8').digest('base64');
+  }
+
+  /** Wallet addresses and recovery phrases. Null when the text is neither. */
+  async #coin(event: ClipboardEvent, text: string): Promise<GuardOutcome | null> {
+    const address = walletAddress(text);
+    if (address) return this.#address(event, address.family, address.canonical, address.body);
+    if (!isRecoveryPhrase(text)) return null;
+    this.counters.analysed++;
+    const now = this.#deps.now();
+    const rules = ['coin.phrase'];
+    const config = this.#deps.config();
+    if (config.mode === 'neutralize') this.#phrase = { seq: event.seq, at: now };
+    if (this.#repeated(text, now)) {
+      this.counters.repeats++;
+      return { action: 'warned', level: 'high', rules, repeated: true, notified: false };
+    }
+    this.#log('warned', 'high', rules);
+    const notified = await this.#alert('phrase', config.mode === 'neutralize' ? 'neutralized' : 'warned');
+    return this.#done({ action: 'warned', level: 'high', rules, repeated: false, notified });
+  }
+
+  async #address(event: ClipboardEvent, family: AddressFamily, canonical: string, body: string): Promise<GuardOutcome> {
+    this.counters.analysed++;
+    const now = this.#deps.now();
+    const known: KnownAddress = { family, key: this.#hash(canonical), head: body.slice(0, END_CHARS), tail: body.slice(-END_CHARS) };
+    const last = this.#lastAddress;
+    this.#lastAddress = { ...known, at: now };
+    const swapped = last !== null && last.family === family && last.key !== known.key && now - last.at >= 0 && now - last.at <= SWAP_WINDOW_MS;
+    const lookalike = !swapped && this.#addresses.some((a) => a.family === family && a.key !== known.key && looksAlike(a, known));
+    if (!swapped && !lookalike) {
+      this.#remember(known);
+      return { action: 'coin', level: 'safe' };
+    }
+    // After a swap the next copy is compared with the person's address again, not the criminal's.
+    if (swapped) this.#lastAddress = { ...last, at: now };
+    const rules = [swapped ? 'coin.swap' : 'coin.lookalike'];
+    const config = this.#deps.config();
+    const repeated = this.#repeated(canonical, now);
+    let action: GuardAction = 'warned';
+    let outcome: ClipboardOutcome = 'warned';
+    if (swapped && config.mode === 'neutralize') {
+      try {
+        const { replaced } = await this.#deps.setClipboardText(neutralText(this.#deps.locale(), 'coin.neutral'), { markPrivate: true, ifSeq: event.seq });
+        if (!replaced) {
+          if (!repeated) this.#log('superseded', 'high', rules);
+          return { action: 'superseded', level: 'high', rules, repeated };
+        }
+        action = 'neutralized';
+        outcome = 'neutralized';
+        this.counters.neutralized++;
+      } catch {
+        action = 'neutralize-failed';
+        outcome = 'failed';
+      }
+    }
+    if (repeated) {
+      this.counters.repeats++;
+      return { action, level: 'high', rules, repeated: true, notified: false };
+    }
+    this.#log(action === 'neutralized' ? 'neutralized' : action === 'warned' ? 'warned' : 'neutralize-failed', 'high', rules);
+    const notified = await this.#alert(swapped ? 'swap' : 'lookalike', outcome);
+    return this.#done({ action, level: 'high', rules, repeated: false, notified });
+  }
+
+  #remember(known: KnownAddress): void {
+    this.#addresses = [known, ...this.#addresses.filter((a) => a.key !== known.key)].slice(0, KNOWN_ADDRESSES);
+  }
+
+  async #alert(kind: 'swap' | 'lookalike' | 'phrase', outcome: ClipboardOutcome): Promise<boolean> {
+    this.counters.alerts++;
+    this.lastAlertAt = this.#deps.now();
+    try {
+      const config = this.#deps.config();
+      const result = await this.#deps.notify(coinAlert({ locale: this.#deps.locale(), kind, outcome, clearSeconds: PHRASE_CLEAR_MS / 1000, style: config.notify }));
+      return result.delivered;
+    } catch {
+      return false;
+    }
+  }
+
+  #done(outcome: GuardOutcome): GuardOutcome {
     this.#deps.report?.(outcome);
     return outcome;
   }

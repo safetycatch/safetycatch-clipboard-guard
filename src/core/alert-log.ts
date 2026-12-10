@@ -12,7 +12,7 @@ import { isRiskLevel, type RiskLevel } from 'safetycatch-engine';
 
 type AlertKind = 'clipboard' | 'browser' | 'remote';
 
-const ALERT_ACTIONS = ['neutralized', 'warned', 'neutralize-failed', 'superseded', 'restored', 'reported', 'unchecked'] as const;
+const ALERT_ACTIONS = ['neutralized', 'warned', 'neutralize-failed', 'superseded', 'restored', 'reported', 'unchecked', 'cleared'] as const;
 export type AlertAction = (typeof ALERT_ACTIONS)[number];
 
 export interface AlertRecord {

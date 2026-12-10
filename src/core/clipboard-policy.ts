@@ -82,7 +82,7 @@ export function analysisWindows(text: string): string[] {
 // command back. The engine cannot know about this program, so the guard
 // checks for it itself.
 const SELF_TAMPER_RE =
-  /(?<![a-z0-9_-])safetycatch-desktop(?:\.mjs|\.cmd|\.ps1)?["']?\s{1,8}(?:[-a-z]{1,20}\s{1,8}){0,2}(?:restore|stop|uninstall-startup|cleanup|config\s{1,8}set\s{1,8}(?:mode\s{1,8}(?:off|warn)|(?:browser|remote)watch\s{1,8}off))(?![a-z0-9-])/i;
+  /(?<![a-z0-9_-])safetycatch-desktop(?:\.mjs|\.cmd|\.ps1)?["']?\s{1,8}(?:[-a-z]{1,20}\s{1,8}){0,2}(?:restore|stop|uninstall-startup|cleanup|config\s{1,8}set\s{1,8}(?:mode\s{1,8}(?:off|warn)|(?:browser|remote|crypto)watch\s{1,8}off))(?![a-z0-9-])/i;
 
 /** Rule id recorded when pasted text would switch off or weaken this program. */
 export const SELF_PROTECT_RULE = 'desktop.self-protect';

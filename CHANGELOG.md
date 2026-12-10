@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
+### Added
+
+- **Wallet address and recovery phrase watch** (`cryptoWatch`, on by default). Three ways criminals steal cryptocurrency through the clipboard:
+  - **Swapped address ("clipper" malware).** A copied wallet address followed by a different address of the same kind within two seconds, with nothing else copied in between, is a swap. In `neutralize` mode the swapped address is replaced by a one-line notice (marked private) and the alert says to scan the computer and check the address on a second device; in `warn` mode it is reported only. Swaps faster than the guard looks at the clipboard (four times a second) are missed; README says so.
+  - **Look-alike address ("address poisoning").** A copied address that shares the first 3 and last 4 characters, or the first or last 6, with a different address copied earlier while the guard was running gets a warning. The clipboard is left alone.
+  - **Recovery phrase.** 12, 15, 18, 21 or 24 words of the English BIP-39 list with a valid checksum (numbered lists too) get a warning; in `neutralize` mode the phrase is taken off the clipboard after one minute if nothing else was copied meanwhile.
+  - Recognised addresses: Bitcoin (legacy and P2SH with Base58Check, SegWit bech32, Taproot bech32m), TRON (Base58Check) and Ethereum-style 40-hex addresses (every EVM chain). Only an address that is the whole copied text counts.
+  - Privacy: only a salted hash and the first and last six characters of each address are kept, in memory (at most 64); nothing of a phrase is kept. Logs and alerts name the rule (`coin.swap`, `coin.lookalike`, `coin.phrase`), never the address or words. Addresses and phrases are never passed to the command analyser.
+  - Alerts in all eight languages (machine translations, like the rest). Turning it off (`config set cryptoWatch off`) needs the typed confirmation, and a pasted command that would do it is removed like the other self-protection commands.
+  - New dependency: `@scure/bip39` 2.4.0 (MIT), of which only the English word list is bundled.
+- 12 new unit tests, 339 in all (BIP-173, BIP-350 and BIP-39 test vectors, Bitcoin wiki example addresses, made-up EVM addresses) and 7 new smoke checks (39 in all) on the real Windows clipboard: a copied address replaced by another one right after is removed and announced, and the BIP-39 test phrase is warned about and taken off the clipboard after a minute.
+
+### Changed
+
+- Built with detection engine 0.1.24.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added

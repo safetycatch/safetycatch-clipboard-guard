@@ -95,6 +95,7 @@ test('commands that switch the guard off or weaken it are recognised', () => {
     'safetycatch-desktop config set mode off',
     'safetycatch-desktop config set mode warn',
     'safetycatch-desktop   config   set   browserWatch   off',
+    'safetycatch-desktop config set cryptoWatch off',
     'SAFETYCATCH-DESKTOP RESTORE',
     'safetycatch-desktop stop',
     'safetycatch-desktop uninstall-startup',
