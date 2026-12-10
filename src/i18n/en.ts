@@ -45,6 +45,16 @@ export const EN = {
   'browser.long.dev': 'If you are a developer and started it yourself, you can ignore this. To stop these alerts, type "safetycatch-desktop config set browserWatch off".',
   'browser.long.limit': 'This alert is a tripwire. It cannot tell you whether anything was actually copied.',
 
+  // ---- remote-control alerts --------------------------------------------
+  'remote.title': '{tool} just started. Who asked you to open it?',
+  'remote.body': '{tool} lets another person see and control this computer. If someone you do not know asked you to open it (a caller, a message or a pop-up), close it now.',
+  'remote.why': 'Scammers who pose as your bank, tech support or a refund department ask people to install a program like this.',
+  'remote.long.happened': 'What happened: {tool}, a remote-control program, started on this computer.',
+  'remote.long.do': 'If a stranger asked you to open it: close the program and end the call. Do not sign in to your bank or read out any code while they can see your screen. A real bank or company never asks you to install remote-control software.',
+  'remote.long.paid': 'If they already saw your screen or you paid them: call your bank on the number on your card, change your passwords from another device, and run a virus scan.',
+  'remote.long.ok': 'If you opened it yourself to get help from someone you know and trust, you can ignore this.',
+  'remote.long.off': 'To stop these notices, type "safetycatch-desktop config set remoteWatch off".',
+
   'alert.close': 'OK, I understand',
 
   // ---- service status lines --------------------------------------------
@@ -62,6 +72,7 @@ export const EN = {
   'svc.clip.restored': 'The blocked text was put back on the clipboard because you asked for it.',
   'svc.browser.alert': 'Browser alert ({level}): {browser} was started in remote-control mode by {parent}. Rules: {rules}',
   'svc.browser.note': 'Browser note ({level}): {browser} was started in remote-control mode by {parent}. Rules: {rules}',
+  'svc.remote.alert': 'Remote-control note: {tool} started (process {pid}).',
   'svc.helper.down': 'The Windows helper stopped. Restarting in {seconds} s (restart number {count}). The guard is paused until then.',
   'svc.helper.up': 'The Windows helper is running.',
   'svc.helper.tampered': 'The helper script on disk does not match the one this program was built with, so it was not started. Reinstall SafetyCatch Desktop. The guard is NOT running.',
@@ -83,6 +94,7 @@ export const EN = {
   'status.stale': 'SafetyCatch Desktop is not running (it stopped without saying goodbye; last sign of life {since}).',
   'status.mode': 'Clipboard guard: {mode}',
   'status.browsers': 'Browser watch: {browsers}',
+  'status.remote': 'Remote-control watch: {remote}',
   'status.helper': 'Windows helper: {state} (restarts: {restarts})',
   'status.counts': 'Since start: {copies} text copies seen, {private} skipped as private, {dropped} not command-like, {checked} checked, {alerts} alerts.',
   'status.clip.busy': 'Clipboard: cannot be read right now (another program is holding it open). Copied commands are NOT being checked.',
@@ -109,6 +121,7 @@ export const EN = {
   'log.header': 'Most recent alerts (newest last). Clipboard text is never stored; only the time, the level and the rule names are.',
   'log.kind.clipboard': 'clipboard',
   'log.kind.browser': 'browser',
+  'log.kind.remote': 'remote',
   'log.action.neutralized': 'removed',
   'log.action.warned': 'warned',
   'log.action.neutralize-failed': 'could not remove',
@@ -168,7 +181,7 @@ export const EN = {
 
   'help.text': [
     'SafetyCatch Desktop - guards the clipboard against paste-and-run attacks and',
-    'watches for browsers started in remote-control mode.',
+    'watches for browsers started in remote-control mode and for remote-control programs.',
     '',
     'Usage: safetycatch-desktop <command>',
     '',
@@ -180,6 +193,7 @@ export const EN = {
     '  config get [key]    Show settings',
     '  config set <key> <value>',
     '                      mode: neutralize | warn | off     browserWatch: on | off',
+    '                      remoteWatch: on | off',
     '                      notify: toast | window | both    language: auto | en | es | ...',
     '  restore             Put the last blocked text back on the clipboard (asks first)',
     '  install-startup     Start the guard automatically when you sign in [--visible]',

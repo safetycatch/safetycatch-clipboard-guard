@@ -5,12 +5,12 @@
 // hold clipboard text, a command line or a path. It holds a time, a level,
 // rule ids from a fixed alphabet, an action word and, for browser alerts, the
 // browser family, a process id and the cleaned file name of the program that
-// started the browser. `toRecord` rebuilds every record from validated parts,
+// started the browser; for remote-control alerts, the tool id and a process id. `toRecord` rebuilds every record from validated parts,
 // so nothing else can ride along.
 
 import { isRiskLevel, type RiskLevel } from 'safetycatch-engine';
 
-type AlertKind = 'clipboard' | 'browser';
+type AlertKind = 'clipboard' | 'browser' | 'remote';
 
 const ALERT_ACTIONS = ['neutralized', 'warned', 'neutralize-failed', 'superseded', 'restored', 'reported', 'unchecked'] as const;
 export type AlertAction = (typeof ALERT_ACTIONS)[number];
@@ -29,6 +29,8 @@ export interface AlertRecord {
   pid?: number;
   /** File name of the program that started the browser, cleaned by {@link cleanName}. */
   parent?: string;
+  /** Remote-control program id from our own table (`anydesk`...), remote alerts only. */
+  tool?: string;
 }
 
 const RULE_ID_RE = /^[a-z0-9]{1,24}(?:[.-][a-z0-9]{1,24}){0,7}$/;
@@ -60,9 +62,9 @@ export function cleanName(name: string): string {
 
 /** Build a record from untrusted parts. Returns null when a required part is not valid. */
 export function toRecord(input: Readonly<Record<string, unknown>>): AlertRecord | null {
-  const { t, kind, level, rules, action, browser, pid, parent } = input;
+  const { t, kind, level, rules, action, browser, pid, parent, tool } = input;
   if (typeof t !== 'string' || !ISO_TIME_RE.test(t)) return null;
-  if (kind !== 'clipboard' && kind !== 'browser') return null;
+  if (kind !== 'clipboard' && kind !== 'browser' && kind !== 'remote') return null;
   if (typeof level !== 'string' || !isRiskLevel(level)) return null;
   if (typeof action !== 'string' || !(ALERT_ACTIONS as readonly string[]).includes(action)) return null;
   if (!Array.isArray(rules)) return null;
@@ -71,6 +73,10 @@ export function toRecord(input: Readonly<Record<string, unknown>>): AlertRecord 
     if (typeof browser === 'string' && FAMILY_RE.test(browser)) record.browser = browser;
     if (typeof pid === 'number' && Number.isInteger(pid) && pid > 0 && pid < 2 ** 31) record.pid = pid;
     if (typeof parent === 'string' && parent.length > 0) record.parent = cleanName(parent);
+  }
+  if (kind === 'remote') {
+    if (typeof tool === 'string' && FAMILY_RE.test(tool)) record.tool = tool;
+    if (typeof pid === 'number' && Number.isInteger(pid) && pid > 0 && pid < 2 ** 31) record.pid = pid;
   }
   return record;
 }

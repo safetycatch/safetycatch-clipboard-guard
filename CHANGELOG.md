@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+### Added
+
+- **Remote-control warning** (`remoteWatch`, on by default). Phone scams that pose as a bank, tech support or a refund department almost always end with "install this so I can help you". When a remote-control program starts while the guard runs (AnyDesk, TeamViewer and QuickSupport, Quick Assist, ScreenConnect, RustDesk, UltraViewer, Supremo, AeroAdmin, NetSupport, LogMeIn Rescue, Zoho Assist, Chrome Remote Desktop, SimpleHelp, Remote Utilities, AnyViewer, HopToDesk), you get one calm notice in your language: who asked you to open it, what to do if it was a stranger, and what to do if they already saw your screen or you paid.
+  - Nothing is blocked or closed; these programs have honest uses.
+  - Programs already running when the guard starts, or starting within its first minute (sign-in), are not reported. Background services that IT departments keep running are not in the list.
+  - At most one notice per program per ten minutes; every start is logged (tool id and process id only, never a command line or path).
+  - Turning it off (`config set remoteWatch off`) needs the typed confirmation, and a pasted command that would do it is removed from the clipboard like the other self-protection commands.
+  - Process names come from LOLRMM (Apache-2.0), credited in NOTICE. The Windows helper script is unchanged: the guard asks it to watch these names alongside the browsers.
+
 ## [0.2.3] - 2026-12-10
 
 ### Changed

@@ -10,6 +10,8 @@ import { isAtLeast, type RiskLevel, type Verdict } from 'safetycatch-engine';
 import type { Config } from './config.ts';
 import { BrowserWatcher, type LaunchAlert, type ProfileInspector } from './core/browser-watcher.ts';
 import { envInfoFrom, WATCHED_PROCESS_NAMES } from './core/browsers.ts';
+import { REMOTE_PROCESS_NAMES } from './core/remote-tools.ts';
+import { RemoteWatcher, type RemoteAlert } from './core/remote-watcher.ts';
 import { cleanName } from './core/alert-log.ts';
 import { ClipboardGuard, type GuardOutcome } from './core/clipboard-guard.ts';
 import { resolveUiLocale, systemLocale, t, type MessageKey, type UiLocale } from './i18n/index.ts';
@@ -52,6 +54,7 @@ export class GuardService {
   #configStamp = '';
   #guard: ClipboardGuard;
   #watcher: BrowserWatcher;
+  #remote: RemoteWatcher;
   #helper: AdapterState['state'] = 'stopped';
   #helperRestarts = 0;
   #startedAt = 0;
@@ -95,6 +98,15 @@ export class GuardService {
       env: envInfoFrom(deps.env),
       report: (alert) => this.#reportBrowser(alert),
     });
+    this.#remote = new RemoteWatcher({
+      notify,
+      log,
+      now: deps.now,
+      startedAt: () => this.#startedAt,
+      config: () => this.#config,
+      locale: () => this.locale(),
+      report: (alert) => this.#reportRemote(alert),
+    });
   }
 
   get guard(): ClipboardGuard {
@@ -103,6 +115,10 @@ export class GuardService {
 
   get watcher(): BrowserWatcher {
     return this.#watcher;
+  }
+
+  get remote(): RemoteWatcher {
+    return this.#remote;
   }
 
   /** Language for alerts and status lines. */
@@ -139,7 +155,10 @@ export class GuardService {
     try {
       await adapter.start({
         onClipboard: (event) => void this.#guard.handle(event),
-        onBrowserProcesses: (events) => void this.#watcher.handle(events),
+        onBrowserProcesses: (events) => {
+          void this.#watcher.handle(events);
+          void this.#remote.handle(events);
+        },
         onState: (state) => this.#onAdapterState(state),
       });
     } catch (error) {
@@ -174,9 +193,9 @@ export class GuardService {
       await this.#deps.adapter.watch({
         clipboard: this.#config.mode !== 'off',
         clipboardIntervalMs: this.#config.clipboardIntervalMs,
-        browsers: this.#config.browserWatch,
+        browsers: this.#config.browserWatch || this.#config.remoteWatch,
         browserIntervalMs: this.#config.browserIntervalMs,
-        browserProcessNames: WATCHED_PROCESS_NAMES,
+        browserProcessNames: [...(this.#config.browserWatch ? WATCHED_PROCESS_NAMES : []), ...(this.#config.remoteWatch ? REMOTE_PROCESS_NAMES : [])],
       });
     } catch {
       // Applied again when the helper is back (the adapter remembers it).
@@ -343,12 +362,17 @@ export class GuardService {
     if (this.#running) this.#writeStatus();
   }
 
+  #reportRemote(alert: RemoteAlert): void {
+    this.#say('svc.remote.alert', { tool: alert.tool.display, pid: alert.pid });
+    if (this.#running) this.#writeStatus();
+  }
+
   #status(state: 'running' | 'stopped'): StatusFile {
     const { now, pid } = this.#deps;
     const iso = (ms: number): string => new Date(ms).toISOString();
     const g = this.#guard.counters;
     const blocked = state === 'running' ? this.#guard.blockedInfo() : null;
-    const lastAlert = Math.max(this.#guard.lastAlertAt ?? 0, this.#watcher.lastAlertAt ?? 0);
+    const lastAlert = Math.max(this.#guard.lastAlertAt ?? 0, this.#watcher.lastAlertAt ?? 0, this.#remote.lastAlertAt ?? 0);
     return {
       v: 1,
       version: PRODUCT.version,

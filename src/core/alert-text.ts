@@ -89,6 +89,30 @@ export interface BrowserAlertInput {
   style: NotifyStyle;
 }
 
+export interface RemoteAlertInput {
+  locale: string;
+  /** Display name from our own table, never from the process. */
+  toolName: string;
+  style: NotifyStyle;
+}
+
+export function remoteAlert(input: RemoteAlertInput): NotifyRequest {
+  const { locale, toolName } = input;
+  const body = t(locale, 'remote.body', { tool: toolName });
+  const why = t(locale, 'remote.why');
+  const long = [body, '', why, '', t(locale, 'remote.long.happened', { tool: toolName }), t(locale, 'remote.long.do'), t(locale, 'remote.long.paid'), '', t(locale, 'remote.long.ok'), t(locale, 'remote.long.off')];
+  return {
+    tag: 'remote',
+    style: input.style,
+    title: t(locale, 'remote.title', { tool: toolName }),
+    body,
+    more: why,
+    long: long.join('\n'),
+    closeLabel: t(locale, 'alert.close'),
+    rightToLeft: isRtl(locale),
+  };
+}
+
 export function browserAlert(input: BrowserAlertInput): NotifyRequest {
   const { locale, browserName } = input;
   const body = t(locale, 'browser.body', { browser: browserName });

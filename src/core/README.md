@@ -10,6 +10,7 @@ Everything in this folder is pure: no file, clipboard, process or network access
 | `cmdline.ts`, `browsers.ts` | Reading browser command lines; browser families, profile folders, risky and trusted program locations |
 | `launch-score.ts` | The browser-launch verdict: signals, profile, launcher, and the scoring tables |
 | `browser-watcher.ts` | The launch watcher: once per launch, log, notify, rate limits |
+| `remote-tools.ts`, `remote-watcher.ts` | Remote-control programs (names from LOLRMM, Apache-2.0, not covered by the CC BY note below); the notice when one starts |
 | `alert-text.ts`, `alert-log.ts` | The words of an alert; the shape of a log record |
 | `backoff.ts` | Restart delays for the helper |
 

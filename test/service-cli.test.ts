@@ -12,6 +12,7 @@ import { analyzeCommand } from 'safetycatch-engine';
 
 import { EXIT, formatTime, runCli, type CliIo } from '../src/cli.ts';
 import { FORMAT_EXCLUDE } from '../src/core/clipboard-policy.ts';
+import { REMOTE_PROCESS_NAMES } from '../src/core/remote-tools.ts';
 import { neutralText } from '../src/i18n/index.ts';
 import { FILES } from '../src/paths.ts';
 import { AdapterError } from '../src/platform/adapter.ts';
@@ -63,7 +64,7 @@ test('starting: the lock is taken, watching is switched on, the status file says
   const s = service();
   try {
     assert.deepEqual(await s.svc.start(), { started: true });
-    assert.deepEqual(s.adapter.watchCalls.at(-1), { clipboard: true, clipboardIntervalMs: 250, browsers: true, browserIntervalMs: 3000, browserProcessNames: ['chrome', 'msedge', 'brave', 'vivaldi', 'opera', 'firefox'] });
+    assert.deepEqual(s.adapter.watchCalls.at(-1), { clipboard: true, clipboardIntervalMs: 250, browsers: true, browserIntervalMs: 3000, browserProcessNames: ['chrome', 'msedge', 'brave', 'vivaldi', 'opera', 'firefox', ...REMOTE_PROCESS_NAMES] });
     const status = s.store.readStatus();
     assert.equal(status?.state, 'running');
     assert.equal(status?.pid, process.pid);
@@ -193,7 +194,7 @@ test('changed settings are picked up while running', async () => {
   const s = service();
   try {
     await s.svc.start();
-    s.store.writeConfig(config({ mode: 'off', browserWatch: false }));
+    s.store.writeConfig(config({ mode: 'off', browserWatch: false, remoteWatch: false }));
     await s.svc.tick();
     assert.deepEqual([s.adapter.watchCalls.at(-1)!.clipboard, s.adapter.watchCalls.at(-1)!.browsers], [false, false]);
     assert.match(s.lines.at(-1)!, /Settings changed/);

@@ -15,7 +15,7 @@ import { config, tempDir } from './helpers.ts';
 // ---------------------------------------------------------------- settings
 
 test('the default mode is "neutralize": remove and warn', () => {
-  assert.deepEqual({ ...DEFAULT_CONFIG }, { mode: 'neutralize', browserWatch: true, notify: 'toast', language: 'auto', clipboardIntervalMs: 250, browserIntervalMs: 3000, restoreMinutes: 10 });
+  assert.deepEqual({ ...DEFAULT_CONFIG }, { mode: 'neutralize', browserWatch: true, remoteWatch: true, notify: 'toast', language: 'auto', clipboardIntervalMs: 250, browserIntervalMs: 3000, restoreMinutes: 10 });
   assert.deepEqual(parseConfig(undefined), { config: { ...DEFAULT_CONFIG }, problems: [] });
 });
 

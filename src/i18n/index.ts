@@ -28,11 +28,12 @@ export const REQUIRED_KEYS: readonly MessageKey[] = (Object.keys(EN) as MessageK
   (k) =>
     k.startsWith('clip.') ||
     k.startsWith('browser.') ||
+    k.startsWith('remote.') ||
     k === 'alert.close' ||
     k.startsWith('confirm.') ||
     (k.startsWith('check.') && k !== 'check.truncated' && k !== 'check.off') ||
     ['restore.none', 'restore.warn', 'restore.rules', 'restore.advice', 'restore.done'].includes(k) ||
-    ['svc.clip.blocked', 'svc.clip.warned', 'svc.clip.failed', 'svc.clip.unchecked', 'svc.browser.alert'].includes(k) ||
+    ['svc.clip.blocked', 'svc.clip.warned', 'svc.clip.failed', 'svc.clip.unchecked', 'svc.browser.alert', 'svc.remote.alert'].includes(k) ||
     ['err.unsupported', 'status.notrunning', 'status.running'].includes(k),
 );
 

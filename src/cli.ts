@@ -293,6 +293,7 @@ function cmdStatus(s: Session, p: Parsed): number {
   }
   s.say('status.mode', { mode: t(locale, modeKey) });
   s.say('status.browsers', { browsers: t(locale, s.config.browserWatch ? 'word.on' : 'word.off') });
+  s.say('status.remote', { remote: t(locale, s.config.remoteWatch ? 'word.on' : 'word.off') });
   s.say(startup ? 'status.startup.yes' : 'status.startup.no');
   s.say('status.datadir', { dir: store.dir });
   if (s.problems.length > 0) s.say('config.problems', { keys: s.problems.join(', ') });
@@ -358,9 +359,9 @@ function cmdLog(s: Session, p: Parsed): number {
   }
   s.say('log.header');
   for (const r of records) {
-    const kind = t(s.locale, r.kind === 'clipboard' ? 'log.kind.clipboard' : 'log.kind.browser');
+    const kind = t(s.locale, r.kind === 'clipboard' ? 'log.kind.clipboard' : r.kind === 'remote' ? 'log.kind.remote' : 'log.kind.browser');
     const action = t(s.locale, `log.action.${r.action}` as MessageKey);
-    const who = r.kind === 'browser' ? ` ${r.browser ?? '?'}${r.parent ? ` <- ${r.parent}` : ''}` : '';
+    const who = r.kind === 'browser' ? ` ${r.browser ?? '?'}${r.parent ? ` <- ${r.parent}` : ''}` : r.kind === 'remote' ? ` ${r.tool ?? '?'}` : '';
     s.io.out(`${formatTime(Date.parse(r.t))}  ${kind.padEnd(10)} ${levelLabel(r.level, s.locale).padEnd(14)} ${action}${who}  ${r.rules.join(', ')}`);
   }
   return EXIT.ok;

@@ -18,13 +18,13 @@ You need Windows 10 or 11 and [Node.js](https://nodejs.org/) 22.18 or newer (the
 Open **Command Prompt** (Start, type `cmd`) and install it with one command. The line for the newest version is always on the [latest release](https://github.com/safetycatch/safetycatch-clipboard-guard/releases/latest).
 
 ```bat
-npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.2.3/safetycatch-clipboard-guard-0.2.3.tgz
+npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.3.0/safetycatch-clipboard-guard-0.3.0.tgz
 
 rem run the guard in this window (Ctrl+C stops it)
 safetycatch-desktop start
 ```
 
-To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.2.3.tgz -R safetycatch/safetycatch-clipboard-guard`.
+To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.3.0.tgz -R safetycatch/safetycatch-clipboard-guard`.
 
 If PowerShell answers "running scripts is disabled on this system", use Command Prompt instead: PowerShell blocks the small launcher files npm adds, Command Prompt does not.
 
@@ -41,7 +41,7 @@ cd safetycatch-clipboard-guard; pnpm install --frozen-lockfile;  pnpm run build
 node dist\safetycatch-desktop.mjs start
 ```
 
-You will see a line such as `SafetyCatch Desktop 0.2.3 is running. Clipboard guard: remove dangerous commands and warn. Browser watch: on.` Leave the window open, or let it start by itself when you sign in (next section).
+You will see a line such as `SafetyCatch Desktop 0.3.0 is running. Clipboard guard: remove dangerous commands and warn. Browser watch: on.` Leave the window open, or let it start by itself when you sign in (next section).
 
 If you built it from source, `safetycatch-desktop` in the examples below means `node dist\safetycatch-desktop.mjs`.
 
@@ -76,6 +76,7 @@ Add `--lang es` (or `fr`, `pt`, `ar`, `hi`, `ur`, `id`) to any command for anoth
 |---|---|---|---|
 | `mode` | `neutralize`, `warn`, `off` | `neutralize` | What to do with a dangerous command on the clipboard: replace it and warn, warn only, or do not look at the clipboard at all. |
 | `browserWatch` | `on`, `off` | `on` | Watch for browsers started in remote-control mode. |
+| `remoteWatch` | `on`, `off` | `on` | Say so when a remote-control program (AnyDesk, TeamViewer, Quick Assist and others) starts. |
 | `notify` | `toast`, `window`, `both` | `toast` | How alerts appear: a Windows notification, a window that stays on top, or both. |
 | `language` | `auto`, `en`, `es`, `fr`, `pt`, `ar`, `hi`, `ur`, `id` | `auto` | Language of alerts and messages. |
 | `clipboardIntervalMs` | 100 to 2000 | 250 | How often the clipboard is looked at. |
@@ -88,6 +89,7 @@ Add `--lang es` (or `fr`, `pt`, `ar`, `hi`, `ur`, `id`) to any command for anoth
 
 - **A dangerous command was copied** (default mode): a Windows notification "Do not paste! Dangerous command found" from *SafetyCatch*, and your clipboard now holds the one-line warning. If you paste, you paste the warning.
 - **A browser was started in remote-control mode**: a notification naming the browser, saying whether it was opened on your real profile, and what to do if it was not you (close the browser, scan for viruses, sign out everywhere, change passwords from another device).
+- **A remote-control program started** (AnyDesk, TeamViewer, Quick Assist, ScreenConnect, RustDesk, UltraViewer, LogMeIn Rescue, NetSupport, Chrome Remote Desktop and others): a calm notice, "AnyDesk just started. Who asked you to open it?", explaining that callers who pose as your bank, tech support or a refund department ask people to install exactly this, and what to do if that happened. Nothing is blocked or closed: these programs have honest uses, and only you know whether you asked for help. Programs already running when the guard starts, or starting in the first minute after it (with everything else at sign-in), are not reported, so a computer your IT department can reach does not get a notice at every sign-in. One notice per program per ten minutes; every start is in `safetycatch-desktop log`. Program names come from [LOLRMM](https://lolrmm.io) (Apache-2.0).
 - If Windows notifications are turned off for SafetyCatch, a small window that stays on top is shown instead. Enter and Space do not close it by accident; the button or Esc does.
 
 ## Escape hatches (on purpose, with friction)
@@ -95,7 +97,7 @@ Add `--lang es` (or `fr`, `pt`, `ar`, `hi`, `ur`, `id`) to any command for anoth
 Sometimes the "dangerous command" is one you copied yourself, for example a developer installing a tool.
 
 - `safetycatch-desktop restore` puts the removed text back. It first explains why the text was removed and asks you to **type a four-digit code that is generated at that moment**. A pasted block of commands cannot know the code, and without a real terminal there is nothing to type into, so a web page cannot talk a script into restoring its own payload.
-- The same typed code is required for `safetycatch-desktop stop`, `config set mode warn`, `config set mode off` and `config set browserWatch off`.
+- The same typed code is required for `safetycatch-desktop stop`, `config set mode warn`, `config set mode off`, `config set browserWatch off` and `config set remoteWatch off`.
 - A pasted command that would do one of these things (for example a page telling you to paste `safetycatch-desktop config set mode off`) is itself treated as a dangerous command. **Type these commands; do not paste them.**
 
 ## Privacy

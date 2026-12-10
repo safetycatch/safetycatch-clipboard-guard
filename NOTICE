@@ -24,6 +24,11 @@ Public Suffix List data (embedded in tldts)
   Source: https://publicsuffix.org/ - maintained by the Mozilla Foundation and contributors
   License: Mozilla Public License 2.0 - https://mozilla.org/MPL/2.0/
 
+LOLRMM (Living Off The Land Remote Monitoring and Management), process names
+of remote-control programs used in src/core/remote-tools.ts (read 2026-12-10)
+  Source: https://lolrmm.io - https://github.com/magicsword-io/LOLRMM
+  License: Apache-2.0
+
 Apache License 2.0 text
   Obtained from https://www.apache.org/licenses/LICENSE-2.0.txt
 
