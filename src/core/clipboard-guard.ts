@@ -25,7 +25,7 @@ import { CLIPBOARD_TEXT_CAP } from '../product.ts';
 import { cleanRuleIds, type AlertAction, type AlertRecord } from './alert-log.ts';
 import { clipboardAlert, coinAlert, type ClipboardOutcome } from './alert-text.ts';
 import { analysisWindows, privacyReason, SELF_PROTECT_RULE, weakensGuard } from './clipboard-policy.ts';
-import { END_CHARS, isRecoveryPhrase, looksAlike, walletAddress, type AddressFamily } from './crypto-clip.ts';
+import { END_CHARS, isPrivateKey, isRecoveryPhrase, looksAlike, walletAddress, type AddressFamily } from './crypto-clip.ts';
 import { looksLikeCommand, type PrefilterReason } from './prefilter.ts';
 
 type GuardAction =
@@ -164,7 +164,7 @@ export class ClipboardGuard {
   #salt = randomBytes(16);
   #addresses: KnownAddress[] = [];
   #lastAddress: (KnownAddress & { at: number }) | null = null;
-  #phrase: { seq: number; at: number } | null = null;
+  #phrase: { seq: number; at: number; kind: 'phrase' | 'key' } | null = null;
   lastAlertAt: number | null = null;
 
   constructor(deps: GuardDeps) {
@@ -218,8 +218,9 @@ export class ClipboardGuard {
     this.#phrase = null;
     if (this.#deps.config().mode !== 'neutralize' || !this.#deps.config().cryptoWatch) return;
     try {
-      const { replaced } = await this.#deps.setClipboardText(neutralText(this.#deps.locale(), 'coin.cleared'), { markPrivate: true, ifSeq: phrase.seq });
-      if (replaced) this.#log('cleared', 'high', ['coin.phrase']);
+      const key = phrase.kind === 'key';
+      const { replaced } = await this.#deps.setClipboardText(neutralText(this.#deps.locale(), key ? 'coin.key.cleared' : 'coin.cleared'), { markPrivate: true, ifSeq: phrase.seq });
+      if (replaced) this.#log('cleared', 'high', [key ? 'coin.key' : 'coin.phrase']);
     } catch {
       // Best effort: the alert already told the person to copy something else.
     }
@@ -355,22 +356,23 @@ export class ClipboardGuard {
     return createHash('sha256').update(this.#salt).update(text, 'utf8').digest('base64');
   }
 
-  /** Wallet addresses and recovery phrases. Null when the text is neither. */
+  /** Wallet addresses, recovery phrases and private keys. Null when the text is none of these. */
   async #coin(event: ClipboardEvent, text: string): Promise<GuardOutcome | null> {
     const address = walletAddress(text);
     if (address) return this.#address(event, address.family, address.canonical, address.body);
-    if (!isRecoveryPhrase(text)) return null;
+    const kind = isRecoveryPhrase(text) ? 'phrase' : isPrivateKey(text) ? 'key' : null;
+    if (kind === null) return null;
     this.counters.analysed++;
     const now = this.#deps.now();
-    const rules = ['coin.phrase'];
+    const rules = [kind === 'key' ? 'coin.key' : 'coin.phrase'];
     const config = this.#deps.config();
-    if (config.mode === 'neutralize') this.#phrase = { seq: event.seq, at: now };
+    if (config.mode === 'neutralize') this.#phrase = { seq: event.seq, at: now, kind };
     if (this.#repeated(text, now)) {
       this.counters.repeats++;
       return { action: 'warned', level: 'high', rules, repeated: true, notified: false };
     }
     this.#log('warned', 'high', rules);
-    const notified = await this.#alert('phrase', config.mode === 'neutralize' ? 'neutralized' : 'warned');
+    const notified = await this.#alert(kind, config.mode === 'neutralize' ? 'neutralized' : 'warned');
     return this.#done({ action: 'warned', level: 'high', rules, repeated: false, notified });
   }
 
@@ -421,7 +423,7 @@ export class ClipboardGuard {
     this.#addresses = [known, ...this.#addresses.filter((a) => a.key !== known.key)].slice(0, KNOWN_ADDRESSES);
   }
 
-  async #alert(kind: 'swap' | 'lookalike' | 'phrase', outcome: ClipboardOutcome): Promise<boolean> {
+  async #alert(kind: 'swap' | 'lookalike' | 'phrase' | 'key', outcome: ClipboardOutcome): Promise<boolean> {
     this.counters.alerts++;
     this.lastAlertAt = this.#deps.now();
     try {

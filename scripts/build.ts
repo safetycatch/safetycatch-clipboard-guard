@@ -40,7 +40,7 @@ await build({
   target: 'node22',
   sourcemap: false,
   legalComments: 'none',
-  banner: { js: '#!/usr/bin/env node\n// safetycatch-clipboard-guard. Copyright 2026 The SafetyCatch Authors. Apache-2.0.\n// Bundles safetycatch-engine (Apache-2.0, rules CC-BY-4.0) tldts (MIT) with Public Suffix List data (MPL-2.0), and the BIP-39 English word list from @scure/bip39 (MIT). See NOTICE.' },
+  banner: { js: '#!/usr/bin/env node\n// safetycatch-clipboard-guard. Copyright 2026 The SafetyCatch Authors. Apache-2.0.\n// Bundles safetycatch-engine (Apache-2.0, rules CC-BY-4.0) tldts (MIT) with Public Suffix List data (MPL-2.0), the BIP-39 word lists from @scure/bip39 (MIT) and Keccak from @noble/hashes (MIT). See NOTICE.' },
   logLevel: 'info',
 });
 

@@ -12,7 +12,7 @@ reused under the Creative Commons Attribution 4.0 International licence
 Third-party code and data in the distributed program (dist/safetycatch-desktop.mjs)
 -------------------------------------------------------------------------------
 
-safetycatch-engine 0.1.24 (bundled)
+safetycatch-engine 0.1.28 (bundled)
   Copyright 2026 The SafetyCatch Authors
   License: Apache-2.0; its detection rules and data: CC-BY-4.0
 
@@ -24,7 +24,7 @@ Public Suffix List data (embedded in tldts)
   Source: https://publicsuffix.org/ - maintained by the Mozilla Foundation and contributors
   License: Mozilla Public License 2.0 - https://mozilla.org/MPL/2.0/
 
-@scure/bip39 2.4.0 - only its English BIP-39 word list is bundled
+@scure/bip39 2.4.0 - only its ten BIP-39 word lists are bundled
   Source: https://github.com/paulmillr/scure-bip39
   License: MIT
   The MIT License (MIT)
@@ -48,6 +48,15 @@ Public Suffix List data (embedded in tldts)
   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
   THE SOFTWARE.
+
+@noble/hashes 2.4.0 - its Keccak-256 function is bundled
+  Source: https://github.com/paulmillr/noble-hashes
+  License: MIT
+  The MIT License (MIT)
+
+  Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+
+  The permission notice is the same as the one printed above for @scure/bip39.
 
 LOLRMM (Living Off The Land Remote Monitoring and Management), process names
 of remote-control programs used in src/core/remote-tools.ts (read 2026-12-10)

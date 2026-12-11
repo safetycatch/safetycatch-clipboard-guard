@@ -81,14 +81,14 @@ export function clipboardAlert(input: ClipboardAlertInput): NotifyRequest {
 
 export interface CoinAlertInput {
   locale: string;
-  kind: 'swap' | 'lookalike' | 'phrase';
+  kind: 'swap' | 'lookalike' | 'phrase' | 'key';
   outcome: ClipboardOutcome;
-  /** When a recovery phrase is taken off the clipboard. */
+  /** When a recovery phrase or private key is taken off the clipboard. */
   clearSeconds: number;
   style: NotifyStyle;
 }
 
-/** Alert for a swapped or look-alike wallet address or a recovery phrase. Fixed sentences only: never the address or the words. */
+/** Alert for a swapped or look-alike wallet address, a recovery phrase or a private key. Fixed sentences only: never the address, the words or the key. */
 export function coinAlert(input: CoinAlertInput): NotifyRequest {
   const { locale, kind, outcome } = input;
   let title: string;
@@ -105,6 +105,11 @@ export function coinAlert(input: CoinAlertInput): NotifyRequest {
     body = t(locale, 'coin.lookalike.body');
     why = t(locale, 'coin.lookalike.why');
     steps = [t(locale, 'coin.lookalike.long.do')];
+  } else if (kind === 'key') {
+    title = t(locale, 'coin.key.title');
+    body = outcome === 'neutralized' ? t(locale, 'coin.key.body.neutralized', { seconds: input.clearSeconds }) : t(locale, 'coin.key.body.warned');
+    why = t(locale, 'coin.phrase.why');
+    steps = [t(locale, 'coin.key.long.do')];
   } else {
     title = t(locale, 'coin.phrase.title');
     body = outcome === 'neutralized' ? t(locale, 'coin.phrase.body.neutralized', { seconds: input.clearSeconds }) : t(locale, 'coin.phrase.body.warned');

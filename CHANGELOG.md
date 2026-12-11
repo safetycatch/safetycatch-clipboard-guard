@@ -4,6 +4,37 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
+Second round from the audit against 2025-2026 reports: the clipboard thieves reported in 2026 swap addresses of more coins than the guard knew.
+
+### Added
+
+- **More wallet addresses**: Litecoin (L..., M..., ltc1...), Dogecoin (D..., A..., 9...), TON (the 48-character form), Monero (standard, sub-address and integrated) and Solana. A swapped or look-alike address of these kinds is now reported like a Bitcoin one.
+  - Litecoin, Dogecoin, TON and Monero addresses count only when their checksum is right (Base58Check, bech32, CRC-16 and Keccak-256), so a random string of the same shape is not taken for one.
+  - A Solana address has no checksum: any 32 bytes in Base58 with a digit, a capital and a small letter count. It is used only to notice a swap or a look-alike, as Ethereum-style addresses are.
+  - The two spellings of one TON wallet (EQ... and UQ...) are one address: copying one after the other is not a swap.
+  - Test-network addresses are ignored.
+- **Private key on the clipboard**: a key in Bitcoin's wallet import format (51 or 52 characters, valid checksum) gets a warning of its own (rule `coin.key`), and in `neutralize` mode it is taken off the clipboard after one minute, like a recovery phrase. In all eight languages. The key is never shown, logged or passed to the command analyser.
+- **Recovery phrases in every BIP-39 language**: Spanish, French, Italian, Portuguese, Czech, Japanese (with its wide spaces), Korean, and Chinese in both scripts, next to English. All words must come from one list and the checksum must be right.
+
+### Changed
+
+- **Detection engine 0.1.28**: number lists decoded with an offset (`[char]($_ - 7)` and the like), `cmdkey` saving a password for a public host. A test checks that both shapes pass the quick pre-check.
+- The program file grew from 1.6 MB to 2.0 MB (the nine extra word lists).
+- New direct dependency `@noble/hashes` 2.4.0 (MIT) for Keccak-256; it was already installed as a dependency of `@scure/bip39`.
+- README: the dependency table named engine 0.1.24 and was split by an empty line; both fixed.
+
+### Not done
+
+- **"The clipboard changed more than once" as a sign of a swap.** The audit suggested it; on Windows one ordinary copy already advances the clipboard change number several times (one per format the program offers), so the number alone says nothing. It needs measurements with real programs first, and those overwrite the clipboard of whoever runs them, so it was not tried on the development PC.
+- **Ethereum and Solana private keys** (64 hex digits; 64 bytes in Base58): they cannot be told from a file hash or a transaction signature, and a warning for every copied hash would teach people to ignore the alert.
+- Electrum's and Monero's own recovery-phrase formats.
+
+### Tests
+
+14 new (358 in all). The address tests build their examples from made-up bytes with a second, independent encoder in the test file, and use published examples (the TON documentation's account in both spellings, the BIP-173 example under Litecoin's prefix, the Bitcoin wiki's key examples, the official Japanese BIP-39 test phrase). One changed character is rejected for every checksummed kind.
+
 ## [0.4.1] - 2026-12-11
 
 From an audit against 2025-2026 reports.

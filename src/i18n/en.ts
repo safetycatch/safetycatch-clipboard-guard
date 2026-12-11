@@ -50,6 +50,11 @@ export const EN = {
   'coin.long.off': 'To stop these alerts, type "safetycatch-desktop config set cryptoWatch off".',
   'coin.neutral': 'WARNING from SafetyCatch. A wallet address that another program swapped was removed from your clipboard. Check this computer for malware.',
   'coin.cleared': 'Notice from SafetyCatch. A wallet recovery phrase was removed from your clipboard.',
+  'coin.key.title': 'A wallet private key is on the clipboard',
+  'coin.key.body.neutralized': 'Anyone who gets this key can empty your wallet. SafetyCatch will take it off the clipboard in {seconds} seconds.',
+  'coin.key.body.warned': 'Anyone who gets this key can empty your wallet. Copy something else so that it does not stay on the clipboard.',
+  'coin.key.long.do': 'What to do: never paste a private key into a website, chat or form. No real wallet, exchange or support person ever asks for it. If you already gave it to someone, move your money to a new wallet now.',
+  'coin.key.cleared': 'Notice from SafetyCatch. A wallet private key was removed from your clipboard.',
   'clip.neutral': 'WARNING from SafetyCatch. A dangerous command was removed from your clipboard. Do not paste commands that a web page, email or chat message gave you.',
 
   // ---- browser alerts ---------------------------------------------------
@@ -92,6 +97,7 @@ export const EN = {
   'svc.coin.swap': 'ALERT: a copied wallet address was swapped for another one a moment later. Rules: {rules}',
   'svc.coin.lookalike': 'WARNING: a copied wallet address looks like one copied earlier but is different. Rules: {rules}',
   'svc.coin.phrase': 'WARNING: a wallet recovery phrase is on the clipboard.',
+  'svc.coin.key': 'WARNING: a wallet private key is on the clipboard.',
   'svc.clip.restored': 'The blocked text was put back on the clipboard because you asked for it.',
   'svc.browser.alert': 'Browser alert ({level}): {browser} was started in remote-control mode by {parent}. Rules: {rules}',
   'svc.browser.note': 'Browser note ({level}): {browser} was started in remote-control mode by {parent}. Rules: {rules}',

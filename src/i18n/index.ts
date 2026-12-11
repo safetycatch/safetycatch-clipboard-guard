@@ -122,8 +122,8 @@ export function isShellInert(text: string): boolean {
 }
 
 /** Texts the guard itself puts on the clipboard. */
-export type NeutralKey = 'clip.neutral' | 'coin.neutral' | 'coin.cleared';
-export const NEUTRAL_KEYS: readonly NeutralKey[] = ['clip.neutral', 'coin.neutral', 'coin.cleared'];
+export type NeutralKey = 'clip.neutral' | 'coin.neutral' | 'coin.cleared' | 'coin.key.cleared';
+export const NEUTRAL_KEYS: readonly NeutralKey[] = ['clip.neutral', 'coin.neutral', 'coin.cleared', 'coin.key.cleared'];
 
 /** The warning sentence that replaces a dangerous command (or a swapped address, or a recovery phrase) on the clipboard. */
 export function neutralText(locale: string, key: NeutralKey = 'clip.neutral'): string {

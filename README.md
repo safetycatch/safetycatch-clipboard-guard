@@ -4,12 +4,12 @@ A small background guard for your Windows PC. It protects against two tricks tha
 
 1. **Paste-and-run attacks ("ClickFix", "FileFix").** A web page, email or chat secretly puts a command on your clipboard and tells you to "press Win+R, then Ctrl+V, then Enter" to "prove you are human" or "fix a problem". SafetyCatch Desktop sees the command arrive on the clipboard, **replaces it with a harmless one-line warning**, and tells you in plain words not to paste it.
 2. **Browser cookie-theft launches.** Malware can restart your browser in a hidden remote-control mode and copy the cookies that keep you signed in. SafetyCatch Desktop notices such a launch and warns you: *"Your browser was started in a remote-control mode that malware uses to copy your logins."*
-3. **Cryptocurrency theft through the clipboard** (0.4.0). "Clipper" malware swaps a wallet address you copied for the criminal's; "address poisoning" plants a look-alike address in your transaction history; fake support and "wallet check" pages ask you to paste your recovery phrase. SafetyCatch Desktop notices a copied address that is replaced by a different one a moment later, a copied address that starts or ends like one you copied earlier but is different, and a wallet recovery phrase on the clipboard.
+3. **Cryptocurrency theft through the clipboard** (0.4.0). "Clipper" malware swaps a wallet address you copied for the criminal's; "address poisoning" plants a look-alike address in your transaction history; fake support and "wallet check" pages ask you to paste your recovery phrase. SafetyCatch Desktop notices a copied address that is replaced by a different one a moment later, a copied address that starts or ends like one you copied earlier but is different, and a wallet recovery phrase or private key on the clipboard.
 
 Everything happens on your computer. Nothing is uploaded. There is no account and no telemetry.
 
 - **Who it is for:** ordinary Windows users, and the people who look after their computers.
-- **Status:** 0.4.1, a test version. Windows 10 and 11. Part of the [SafetyCatch](../README.md) suite; detection of dangerous commands comes from [safetycatch-engine](../safetycatch-engine/).
+- **Status:** 0.5.0, a test version. Windows 10 and 11. Part of the [SafetyCatch](../README.md) suite; detection of dangerous commands comes from [safetycatch-engine](../safetycatch-engine/).
 - **What it is not:** an antivirus. It guards two specific moments. Keep Microsoft Defender (or your antivirus) on.
 
 ## Install and run
@@ -19,13 +19,13 @@ You need Windows 10 or 11 and [Node.js](https://nodejs.org/) 22.18 or newer (the
 Open **Command Prompt** (Start, type `cmd`) and install it with one command. The line for the newest version is always on the [latest release](https://github.com/safetycatch/safetycatch-clipboard-guard/releases/latest).
 
 ```bat
-npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.4.1/safetycatch-clipboard-guard-0.4.1.tgz
+npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.5.0/safetycatch-clipboard-guard-0.5.0.tgz
 
 rem run the guard in this window (Ctrl+C stops it)
 safetycatch-desktop start
 ```
 
-To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.4.1.tgz -R safetycatch/safetycatch-clipboard-guard`.
+To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.5.0.tgz -R safetycatch/safetycatch-clipboard-guard`.
 
 If PowerShell answers "running scripts is disabled on this system", use Command Prompt instead: PowerShell blocks the small launcher files npm adds, Command Prompt does not.
 
@@ -92,9 +92,10 @@ Add `--lang es` (or `fr`, `pt`, `ar`, `hi`, `ur`, `id`) to any command for anoth
 - **A dangerous command was copied** (default mode): a Windows notification "Do not paste! Dangerous command found" from *SafetyCatch*, and your clipboard now holds the one-line warning. If you paste, you paste the warning.
 - **A browser was started in remote-control mode**: a notification naming the browser, saying whether it was opened on your real profile, and what to do if it was not you (close the browser, scan for viruses, sign out everywhere, change passwords from another device).
 - **A remote-control program started** (AnyDesk, TeamViewer, Quick Assist, ScreenConnect, RustDesk, UltraViewer, LogMeIn Rescue, NetSupport, Chrome Remote Desktop and others): a calm notice, "AnyDesk just started. Who asked you to open it?", explaining that callers who pose as your bank, tech support or a refund department ask people to install exactly this, and what to do if that happened. Nothing is blocked or closed: these programs have honest uses, and only you know whether you asked for help. Programs already running when the guard starts, or starting in the first minute after it (with everything else at sign-in), are not reported, so a computer your IT department can reach does not get a notice at every sign-in. One notice per program per ten minutes; every start is in `safetycatch-desktop log`. Program names come from [LOLRMM](https://lolrmm.io) (Apache-2.0).
-- **A copied wallet address was swapped a moment later** (Bitcoin, Ethereum and other EVM chains, TRON): "Do not pay! A wallet address was swapped". In the default mode the swapped address is removed from the clipboard and replaced by a one-line notice. The alert says this is what clipper malware does and to scan the computer and check the address on a second device.
+- **A copied wallet address was swapped a moment later** (Bitcoin, Ethereum and other EVM chains, TRON, Litecoin, Dogecoin, TON, Monero, Solana): "Do not pay! A wallet address was swapped". In the default mode the swapped address is removed from the clipboard and replaced by a one-line notice. The alert says this is what clipper malware does and to scan the computer and check the address on a second device.
 - **A copied wallet address looks like one you copied earlier** (the same first 3 and last 4 characters, or the same first or last 6, but a different address): "Check this wallet address: it looks like another one", with how address poisoning works. The clipboard is left alone: only you know which address is right.
-- **A wallet recovery phrase is on the clipboard** (12 to 24 words from the English BIP-39 list with a valid checksum, numbered or not): a warning that whoever gets the words can empty the wallet and that no real wallet, exchange or support person asks for them. In the default mode the phrase is taken off the clipboard after one minute, unless you copied something else first. Phrases copied from a password manager that marks them private are not seen at all.
+- **A wallet recovery phrase is on the clipboard** (12 to 24 words from one of the ten BIP-39 lists, English, Spanish, French, Italian, Portuguese, Czech, Japanese, Korean and Chinese in both scripts, with a valid checksum, numbered or not): a warning that whoever gets the words can empty the wallet and that no real wallet, exchange or support person asks for them. In the default mode the phrase is taken off the clipboard after one minute, unless you copied something else first. Phrases copied from a password manager that marks them private are not seen at all.
+- **A wallet private key is on the clipboard** (Bitcoin's wallet import format, the 51 or 52 characters starting with 5, K or L, with a valid checksum): the same kind of warning and the same one-minute clearing as for a recovery phrase.
 - If Windows notifications are turned off for SafetyCatch, a small window that stays on top is shown instead. Enter and Space do not close it by accident; the button or Esc does.
 
 ## Escape hatches (on purpose, with friction)
@@ -121,7 +122,7 @@ The clipboard holds passwords, private messages and bank details. The program is
 - Command-like text is analysed in memory by the engine.
 - **Clipboard text is never written to disk, never logged, never put into a notification and never sent anywhere.** The alert log contains the time, the level and rule names such as `cmd.combo.lure`. The log format has no field that could hold text.
 - Only when a dangerous command was replaced is its text kept, in memory, for `restoreMinutes`, so that you can restore it. It is forgotten after that time and when the guard stops.
-- Of a copied wallet address the guard keeps, in memory only, a salted hash and its first and last six characters (at most 64 addresses), to notice a swap or a look-alike. A recovery phrase is not kept at all: only the clipboard change number, to clear it after a minute. The log says `coin.swap`, `coin.lookalike` or `coin.phrase`, never the address or the words. A removed address or phrase cannot be restored.
+- Of a copied wallet address the guard keeps, in memory only, a salted hash and its first and last six characters (at most 64 addresses), to notice a swap or a look-alike. A recovery phrase is not kept at all: only the clipboard change number, to clear it after a minute. A private key is treated the same way. The log says `coin.swap`, `coin.lookalike`, `coin.phrase` or `coin.key`, never the address, the words or the key. A removed address, phrase or key cannot be restored.
 - Browser command lines and paths are looked at in memory only. The log gets the browser's name, its process number and the file name of the program that started it.
 
 **What is stored on disk** (all under `%APPDATA%\SafetyCatch\desktop\`, per user):
@@ -169,8 +170,10 @@ Please read these. A guard that overstates what it does is dangerous.
 
 - **A fast swap is missed.** The clipboard is looked at four times a second. Clipper malware that swaps the address within a few milliseconds of the copy, before the guard has looked, leaves only its own address for the guard to see, and a single address cannot be judged. Only slower swappers are caught (some poll the clipboard on a timer). Check the address you pay on a second device either way.
 - **Look-alikes are compared only with addresses copied while the guard was running**, and only since it last started: nothing about addresses is written to disk. An address you only ever typed, scanned or picked from a contact list is not known.
-- **Only whole addresses are checked**: an address on its own (spaces around it are fine), not inside a sentence or a `bitcoin:` link. Bitcoin addresses (legacy, P2SH, SegWit, Taproot) and TRON addresses must pass their checksum; Ethereum-style addresses are 40 hex digits, so the same check covers every EVM chain. Solana, Litecoin, Monero and others are not recognised yet.
-- **Recovery phrases in the English BIP-39 list only.** Other languages' lists, Electrum's own phrase format and phrases with a typo are not recognised.
+- **Only whole addresses are checked**: an address on its own (spaces around it are fine), not inside a sentence or a `bitcoin:` link. Bitcoin (legacy, P2SH, SegWit, Taproot), Litecoin, Dogecoin, TRON, TON and Monero addresses must pass their checksum. Two kinds have no checksum to test: Ethereum-style addresses are 40 hex digits (so the same check covers every EVM chain), and a Solana address is any 32 bytes written in Base58, so other text of that shape (some keys and identifiers) is taken for one. XRP, Cardano, Bitcoin Cash and others are not recognised.
+- **Both spellings of a TON wallet count as one address** (the ones starting EQ and UQ), so copying one after the other is not a swap. Test-network addresses of any coin are ignored.
+- **Recovery phrases in the BIP-39 format only**, in its ten word lists. Electrum's and Monero's own phrase formats and phrases with a typo are not recognised.
+- **Private keys in Bitcoin's wallet import format only.** An Ethereum private key is 64 hex digits, which is also what a file hash looks like, and a Solana key cannot be told from a transaction signature; neither is reported.
 - Copying two different addresses yourself within two seconds gives a false "swapped" alarm; the alert says so.
 
 **The browser watch is a tripwire, not prevention**
@@ -210,9 +213,9 @@ The smoke run refuses to start unless called through `pnpm run smoke`, and stops
 
 | Package | Version | License | Why |
 |---|---|---|---|
-| [safetycatch-engine](../safetycatch-engine/) | 0.1.24 (`link:../safetycatch-engine`) | Apache-2.0, rules CC-BY-4.0 | Analyses clipboard text as a possible paste-and-run command and provides the translated rule titles. Pure TypeScript, no network. Bundled into the program file in `dist/` together with its one dependency, `tldts` 7.6.0 (MIT; Public Suffix List data, MPL-2.0). |
-
-| [@scure/bip39](https://github.com/paulmillr/scure-bip39) | 2.4.0 (exact) | MIT | Only its English BIP-39 word list is bundled, to recognise recovery phrases; the checksum is computed with Node's own SHA-256. Released 2026-08-28. |
+| [safetycatch-engine](../safetycatch-engine/) | 0.1.28 (`link:../safetycatch-engine`) | Apache-2.0, rules CC-BY-4.0 | Analyses clipboard text as a possible paste-and-run command and provides the translated rule titles. Pure TypeScript, no network. Bundled into the program file in `dist/` together with its one dependency, `tldts` 7.6.0 (MIT; Public Suffix List data, MPL-2.0). |
+| [@scure/bip39](https://github.com/paulmillr/scure-bip39) | 2.4.0 (exact) | MIT | Only its ten BIP-39 word lists are bundled (about 0.4 MB of the program file), to recognise recovery phrases; the checksum is computed with Node's own SHA-256. Released 2026-08-28. |
+| [@noble/hashes](https://github.com/paulmillr/noble-hashes) | 2.4.0 (exact) | MIT | Keccak-256, the hash in a Monero address's checksum (Node's own SHA-3 is a different function). Already a dependency of @scure/bip39. No dependencies of its own. Released 2026-08-27. |
 
 No other runtime dependency and no native add-on. Development only: `typescript` 7.0.2, `esbuild` 0.28.2, `@types/node` 24.19.4. `pnpm audit --prod`: 0 vulnerabilities (2026-11-26). Windows components used at run time: Windows PowerShell 5.1, the .NET Framework and the Windows notification API, all part of Windows.
 

@@ -349,6 +349,7 @@ export class GuardService {
     if (coin === 'coin.swap') this.#say('svc.coin.swap', params);
     else if (coin === 'coin.lookalike') this.#say('svc.coin.lookalike', params);
     else if (coin === 'coin.phrase') this.#say('svc.coin.phrase');
+    else if (coin === 'coin.key') this.#say('svc.coin.key');
     else if (outcome.action === 'neutralized') this.#say('svc.clip.blocked', params);
     else if (outcome.action === 'warned') this.#say('svc.clip.warned', params);
     else if (outcome.action === 'neutralize-failed') this.#say('svc.clip.failed', params);
