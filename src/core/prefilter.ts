@@ -45,7 +45,7 @@ const COMMAND_WORDS = [
   'conhost', 'forfiles', 'schtasks', 'wmic', 'msbuild', 'installutil', 'regasm', 'regsvcs', 'odbcconf', 'mavinject',
   'presentationhost', 'ieexec', 'msdt', 'cmstp', 'pcalua', 'finger', 'nslookup', 'tftp', 'vssadmin', 'bcdedit', 'wevtutil',
   'taskkill', 'icacls', 'takeown', 'diskpart', 'netsh', 'pushd', 'curl', 'wget', 'winget', 'scriptrunner', 'syncappvpublishingserver',
-  'bash\\.exe', 'wsl\\.exe', 'explorer\\.exe', 'control\\.exe', 'hh\\.exe', 'ftp\\.exe', 'ssh\\.exe', 'scp\\.exe',
+  'tar(?:\\.exe)?\\s+-{0,2}[a-z]*x[a-z]*', 'bash\\.exe', 'wsl\\.exe', 'explorer\\.exe', 'control\\.exe', 'hh\\.exe', 'ftp\\.exe', 'ssh\\.exe', 'scp\\.exe',
   // PowerShell
   'iex', 'irm', 'iwr', 'saps', 'invoke-[a-z]{3,30}', 'start-process', 'start-bitstransfer', 'start-job', 'new-object',
   'add-type', 'add-mppreference', 'set-mppreference', 'set-executionpolicy', 'set-itemproperty', 'new-itemproperty',
@@ -94,7 +94,7 @@ const OPERATOR_RE = /\|\s{0,3}[a-z.\/~$&%]|&&|\|\||[0-9]?>&[0-9]?|<<<|<\(|>\s{0,
 const OPTION_RE = /(?:^|\s)(?:-{1,2}|\/)[a-z][a-z0-9-]{0,24}(?=$|[\s:="'])/i;
 
 const BLOB_RE = /[A-Za-z0-9+\/]{120,}/;
-const PADDING_RE = /\S[ \t  -   　]{40,}\S|\n[ \t\r]*\n[ \t\r]*\n[ \t\r]*\n[ \t\r]*\n/;
+const PADDING_RE = /\S[ \t\u2800\u1680  -   　]{40,}\S|\n[ \t\r]*\n[ \t\r]*\n[ \t\r]*\n[ \t\r]*\n/;
 
 const pass = (reason: PrefilterReason): PrefilterResult => ({ pass: true, reason });
 const drop = (reason: PrefilterReason): PrefilterResult => ({ pass: false, reason });
@@ -108,6 +108,9 @@ export function plainView(text: string): string {
   let view = text.replace(INVISIBLE_RE, '');
   if (/[^\x00-\x7f]/.test(view)) view = view.normalize('NFKC');
   return view
+    // PowerShell reads curly quotes as quotes (the engine folds them too, 0.1.27)
+    .replace(/[\u2018\u2019\u201a\u201b]/g, "'")
+    .replace(/[\u201c\u201d\u201e]/g, '"')
     .replace(/(?<=[A-Za-z0-9])[`^](?=[A-Za-z0-9])/g, '')
     .replace(/(?<=[A-Za-z0-9])""(?=[A-Za-z0-9])/g, '')
     .replace(/(['"])\s{0,3}\+\s{0,3}\1/g, '');

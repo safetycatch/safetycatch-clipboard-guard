@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-11
+
+From an audit against 2025-2026 reports.
+
+### Added
+
+- **More remote-control programs that support scammers install**: Atera, FleetDeck, GoTo Resolve, ITarian and Splashtop, and ScreenConnect's client service (Proofpoint, Huntress and Zscaler reports, 2025-2026; process names from LOLRMM). These are the agents of tools IT departments use, so, like the others, they are reported only when they start during a session, which is what a fresh install looks like, not when they start with Windows. One process name per tool, because the Windows helper watches at most 32.
+
+### Changed
+
+- **Curly quotes** are read as quotes by the quick pre-check, as PowerShell reads them, so a command name split across curly-quoted pieces still reaches the engine.
+- **Braille blanks** (U+2800) and the Ogham space count as padding, the run of blank space that pushes a command's end out of view.
+- **tar extracting a file** reaches the engine (engine 0.1.27 warns when the archive is named like a document).
+- **Detection engine 0.1.27**: MSBuild running a downloaded project, .NET install tools, regsvr32 from a share; a sentence that only names mshta (copied from a threat report) is no longer rated high, so neutralize mode no longer rewrites it.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added
