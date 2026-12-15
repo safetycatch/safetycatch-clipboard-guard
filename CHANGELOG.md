@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-15
+
+Carries engine 0.1.31. No change to the guard's own code.
+
+### Changed
+
+- Engine 0.1.31: an install command from an address that only uses a project's name (`claude-code-win.example.com`) is high instead of medium; a CAPTCHA product name or a checking word with a number in a comment at the end of a command counts as a disguise; `%comspec% /c` counts as starting a shell; a download whose address is rebuilt when the command runs is high.
+
+### Checked
+
+- 375 tests (7 new in `test/engine-0.1.31.test.ts`): each new shape gets through the guard's pre-filter and is rated at the level at which the guard acts; the real Claude Code install commands stay low.
+
 ## [0.5.2] - 2026-12-15
 
 Three defects found by running the guard against the second audit's samples.
