@@ -25,7 +25,7 @@ import { neutralText } from '../i18n/index.ts';
 import type { ClipboardEvent, NotifyRequest, NotifyResult, SetClipboardOptions, SetClipboardResult } from '../platform/adapter.ts';
 import { CLIPBOARD_TEXT_CAP } from '../product.ts';
 import { cleanRuleIds, type AlertAction, type AlertRecord } from './alert-log.ts';
-import { clipboardAlert, coinAlert, type ClipboardOutcome, type CoinAlertInput } from './alert-text.ts';
+import { clipboardAlert, coinAlert, resolveStyle, type ClipboardOutcome, type CoinAlertInput } from './alert-text.ts';
 import { analysisWindows, privacyReason, quietReason, SELF_PROTECT_RULE, weakensGuard } from './clipboard-policy.ts';
 import { END_CHARS, isPrivateKey, isRecoveryPhrase, looksAlike, isBareAddress, tokenHead, tokenMatchesAddress, walletAddress, type AddressFamily, type WalletAddress } from './crypto-clip.ts';
 import { looksLikeCommand, type PrefilterReason } from './prefilter.ts';
@@ -354,7 +354,7 @@ export class ClipboardGuard {
     this.#log(action === 'neutralized' ? 'neutralized' : action === 'warned' ? 'warned' : 'neutralize-failed', level, rules);
     let notified = false;
     try {
-      const result = await this.#deps.notify(clipboardAlert({ locale: this.#deps.locale(), outcome: alertText, ruleIds: rules, restoreMinutes: config.restoreMinutes, style: config.notify }));
+      const result = await this.#deps.notify(clipboardAlert({ locale: this.#deps.locale(), outcome: alertText, ruleIds: rules, restoreMinutes: config.restoreMinutes, style: resolveStyle(config.notify, alertText !== 'neutralized') }));
       notified = result.delivered;
     } catch {
       notified = false;
@@ -454,7 +454,7 @@ export class ClipboardGuard {
     this.lastAlertAt = this.#deps.now();
     try {
       const config = this.#deps.config();
-      const result = await this.#deps.notify(coinAlert({ locale: this.#deps.locale(), kind, outcome, clearSeconds: PHRASE_CLEAR_MS / 1000, style: config.notify }));
+      const result = await this.#deps.notify(coinAlert({ locale: this.#deps.locale(), kind, outcome, clearSeconds: PHRASE_CLEAR_MS / 1000, style: resolveStyle(config.notify, outcome !== 'neutralized') }));
       return result.delivered;
     } catch {
       return false;

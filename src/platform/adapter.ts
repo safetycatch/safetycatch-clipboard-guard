@@ -47,6 +47,9 @@ export interface SetClipboardResult {
 
 export type NotifyStyle = 'toast' | 'window' | 'both';
 
+/** The setting: a fixed style, or `auto` (chosen per alert, see resolveStyle in core/alert-text.ts). */
+export type NotifySetting = NotifyStyle | 'auto';
+
 export interface NotifyRequest {
   /** Short id; a new alert with the same tag replaces the previous one. Lowercase letters, digits, hyphens. */
   tag: string;

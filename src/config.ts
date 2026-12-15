@@ -6,7 +6,7 @@
 // back to the defaults and are reported; they never stop the guard.
 
 import { isUiLocale, UI_LOCALES } from './i18n/index.ts';
-import type { NotifyStyle } from './platform/adapter.ts';
+import type { NotifySetting } from './platform/adapter.ts';
 
 type GuardMode = 'neutralize' | 'warn' | 'off';
 
@@ -23,8 +23,13 @@ export interface Config {
   remoteWatch: boolean;
   /** Warn about swapped and look-alike wallet addresses and about recovery phrases on the clipboard. */
   cryptoWatch: boolean;
-  /** How alerts are shown. `toast` falls back to a window when notifications are turned off. */
-  notify: NotifyStyle;
+  /**
+   * How alerts are shown. `auto` (default since 0.7.0): a notification when the danger was
+   * already removed, a notification plus a window that stays on top when the alert is the
+   * only protection (warn mode, look-alike addresses, browsers in remote-control mode).
+   * `toast` falls back to a window when notifications are turned off.
+   */
+  notify: NotifySetting;
   /** `auto` (follow the system) or one of the catalog languages. */
   language: string;
   /** How often the clipboard is looked at, in milliseconds. */
@@ -40,7 +45,7 @@ export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
   browserWatch: true,
   remoteWatch: true,
   cryptoWatch: true,
-  notify: 'toast',
+  notify: 'auto',
   language: 'auto',
   clipboardIntervalMs: 250,
   browserIntervalMs: 3000,
@@ -89,7 +94,7 @@ const SPECS: Readonly<Record<keyof Config, KeySpec>> = {
   browserWatch: onOff,
   remoteWatch: onOff,
   cryptoWatch: onOff,
-  notify: oneOf(['toast', 'window', 'both'] as const),
+  notify: oneOf(['auto', 'toast', 'window', 'both'] as const),
   language: {
     allowed: `auto | ${UI_LOCALES.join(' | ')}`,
     parse: (v) => (typeof v === 'string' && (v.toLowerCase() === 'auto' || isUiLocale(v.toLowerCase())) ? v.toLowerCase() : undefined),

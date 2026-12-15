@@ -15,7 +15,7 @@ import { levelRank, type RiskLevel } from 'safetycatch-engine';
 import type { Config } from '../config.ts';
 import type { BrowserProcessEvent, NotifyRequest, NotifyResult } from '../platform/adapter.ts';
 import type { AlertRecord } from './alert-log.ts';
-import { browserAlert } from './alert-text.ts';
+import { browserAlert, resolveStyle } from './alert-text.ts';
 import { familyOf, type BrowserFamily, type EnvInfo } from './browsers.ts';
 import { parseBrowserArgs, splitCommandLine, type BrowserEngine } from './cmdline.ts';
 import { assessLaunch, detectSignals, inspectableDirs, isInteresting, type ParentKind, type ProfileFacts, type ProfileKind } from './launch-score.ts';
@@ -176,7 +176,8 @@ export class BrowserWatcher {
               browserName: family.display,
               profile: verdict.profile === 'real' ? 'real' : verdict.profile === 'copy-suspected' ? 'copy' : 'other',
               parentName: verdict.parentName,
-              style: this.#deps.config().notify,
+              // Nothing can be undone here: the alert is the only protection.
+              style: resolveStyle(this.#deps.config().notify, true),
             }),
           );
           notified = result.delivered;

@@ -106,7 +106,22 @@ const SELF_TAMPER_RE =
 /** Rule id recorded when pasted text would switch off or weaken this program. */
 export const SELF_PROTECT_RULE = 'desktop.self-protect';
 
+// 0.7.0: the same without going through the program. A pasted line can also
+// write, empty or delete the guard's own files (settings, logs, helper under
+// %APPDATA%\SafetyCatch\desktop) or end its process or its start-up entry.
+// There is no honest reason for a web page to ask for either, so text that
+// names the guard's folder next to a file-changing word, or names SafetyCatch
+// next to a process- or start-up-ending word, counts as weakening it.
+const GUARD_FOLDER = String.raw`safetycatch["']?[\\/]+["']?desktop(?![a-z0-9-])`;
+const FILE_CHANGE = String.raw`(?<![a-z0-9_-])(?:set-content|add-content|out-file|clear-content|remove-item|new-item|copy-item|move-item|rename-item|set-item|sc|ac|ni|ri|rm|del|erase|rd|rmdir|copy|xcopy|robocopy|move|ren|icacls|attrib|takeown|writealltext|writealllines|writeallbytes|delete)(?![a-z0-9_-])|>`;
+const PROCESS_END = String.raw`(?<![a-z0-9_-])(?:taskkill|stop-process|spps|pkill|killall|wmic|schtasks|unregister-scheduledtask|disable-scheduledtask|remove-itemproperty|rp|reg(?:\.exe)?\s{1,8}delete)(?![a-z0-9_-])`;
+const NAMES_GUARD = String.raw`(?<![a-z0-9_-])safetycatch`;
+const near = (a: string, b: string): RegExp => new RegExp(String.raw`(?:${a})[\s\S]{0,300}?(?:${b})|(?:${b})[\s\S]{0,300}?(?:${a})`, 'i');
+const GUARD_FILES_RE = near(GUARD_FOLDER, FILE_CHANGE);
+const GUARD_PROCESS_RE = near(NAMES_GUARD, PROCESS_END);
+
 /** True when the text contains a command that would switch off or weaken the guard. */
 export function weakensGuard(text: string): boolean {
-  return SELF_TAMPER_RE.test(text.length > 20_000 ? text.slice(0, 20_000) : text);
+  const t = text.length > 20_000 ? text.slice(0, 20_000) : text;
+  return SELF_TAMPER_RE.test(t) || GUARD_FILES_RE.test(t) || GUARD_PROCESS_RE.test(t);
 }

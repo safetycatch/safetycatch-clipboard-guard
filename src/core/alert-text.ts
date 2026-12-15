@@ -12,11 +12,24 @@
 import { listRules, translate } from 'safetycatch-engine';
 
 import { isRtl, t } from '../i18n/index.ts';
-import type { NotifyRequest, NotifyStyle } from '../platform/adapter.ts';
+import type { NotifyRequest, NotifySetting, NotifyStyle } from '../platform/adapter.ts';
 import { cleanName } from './alert-log.ts';
 import { SELF_PROTECT_RULE } from './clipboard-policy.ts';
 
 export type ClipboardOutcome = 'neutralized' | 'warned' | 'failed';
+
+/**
+ * The style for one alert. A person who chose a style gets it everywhere. With
+ * `auto`, an alert that is the only protection (nothing was removed, so the
+ * danger is still one paste away) also opens the window that stays on top:
+ * warnings that look like every other notification are dismissed by habit
+ * (Vance et al., "The Fog of Warnings", 2025). When the danger was already
+ * removed, a notification is enough.
+ */
+export function resolveStyle(setting: NotifySetting, onlyProtection: boolean): NotifyStyle {
+  if (setting !== 'auto') return setting;
+  return onlyProtection ? 'both' : 'toast';
+}
 
 /**
  * The engine's title for a rule, in the given language, when that title is a
@@ -128,6 +141,23 @@ export function coinAlert(input: CoinAlertInput): NotifyRequest {
     body,
     more: why,
     long: [body, '', why, '', ...steps, '', t(locale, 'coin.long.off')].join('\n'),
+    closeLabel: t(locale, 'alert.close'),
+    rightToLeft: isRtl(locale),
+  };
+}
+
+/** Protection was switched down: fixed sentences only. */
+export function settingsLoweredAlert(input: { locale: string; style: NotifyStyle }): NotifyRequest {
+  const { locale } = input;
+  const body = t(locale, 'settings.lowered.body');
+  const why = t(locale, 'settings.lowered.why');
+  return {
+    tag: 'settings',
+    style: input.style,
+    title: t(locale, 'settings.lowered.title'),
+    body,
+    more: why,
+    long: [body, '', why, '', t(locale, 'settings.lowered.long.do'), t(locale, 'settings.lowered.long.ok')].join('\n'),
     closeLabel: t(locale, 'alert.close'),
     rightToLeft: isRtl(locale),
   };

@@ -7,12 +7,13 @@
 
 import { isAtLeast, type RiskLevel, type Verdict } from 'safetycatch-engine';
 
-import type { Config } from './config.ts';
+import { weakens, type Config } from './config.ts';
 import { BrowserWatcher, type LaunchAlert, type ProfileInspector } from './core/browser-watcher.ts';
 import { envInfoFrom, WATCHED_PROCESS_NAMES } from './core/browsers.ts';
 import { REMOTE_PROCESS_NAMES } from './core/remote-tools.ts';
 import { RemoteWatcher, type RemoteAlert } from './core/remote-watcher.ts';
 import { cleanName } from './core/alert-log.ts';
+import { resolveStyle, settingsLoweredAlert } from './core/alert-text.ts';
 import { ClipboardGuard, type GuardOutcome } from './core/clipboard-guard.ts';
 import { resolveUiLocale, systemLocale, t, type MessageKey, type UiLocale } from './i18n/index.ts';
 import { AdapterError, type AdapterState, type NotifyRequest, type NotifyResult, type PlatformAdapter } from './platform/adapter.ts';
@@ -214,10 +215,12 @@ export class GuardService {
     const stamp = this.#deps.store.configStamp();
     if (stamp !== this.#configStamp) {
       this.#configStamp = stamp;
+      const before = this.#config;
       this.#config = this.#deps.store.readConfig().config;
       await this.#applyWatch();
       if (!this.#running) return;
       this.#say('svc.config.reloaded', this.#modeWords());
+      if (weakens(before, this.#config)) await this.#settingsLowered();
     }
     this.#writeStatus();
   }
@@ -298,6 +301,21 @@ export class GuardService {
     store.releaseLock();
     this.#say('svc.stopped');
     this.#resolveDone();
+  }
+
+  /**
+   * 0.7.0: protection was lowered (mode or a watch switched down). The line in
+   * the console window is easy to miss, since the window starts minimised, and
+   * a pasted command can edit the settings file without going through this
+   * program. So the person is told with a notification, whoever made the change.
+   */
+  async #settingsLowered(): Promise<void> {
+    this.#deps.store.appendService(new Date(this.#deps.now()).toISOString(), 'settings-lowered', `mode=${this.#config.mode}`);
+    try {
+      await this.#notify(settingsLoweredAlert({ locale: this.locale(), style: resolveStyle(this.#config.notify, false) }));
+    } catch {
+      // The console line above still says it.
+    }
   }
 
   async #notify(request: NotifyRequest): Promise<NotifyResult> {

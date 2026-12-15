@@ -22,14 +22,27 @@ jobs:
       attestations: write # to store that signed record with this repository
     steps:
       # The tool uses the engine as "link:../safetycatch-engine" (bundled into dist/
-      # by the build), so both repositories are checked out side by side.
+      # by the build), so both repositories are checked out side by side. The
+      # engine is checked out at the commit named in engine.lock.json, the one
+      # this version was tested with, never at whatever its main branch holds.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: safetycatch-clipboard-guard
           persist-credentials: false
+      - name: Read the pinned engine commit
+        id: engine
+        working-directory: safetycatch-clipboard-guard
+        run: |
+          commit="$(jq -r .commit engine.lock.json)"
+          if ! printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "engine.lock.json has no valid commit" >&2
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/safetycatch-engine
+          ref: ${{ steps.engine.outputs.commit }}
           path: safetycatch-engine
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -69,8 +82,8 @@ jobs:
           sha256sum *.tgz > SHA256SUMS.txt
           file="$(ls *.tgz)"
           engine="$(node -p "require('../../safetycatch-engine/package.json').version")"
-          engine_commit="$(git -C ../../safetycatch-engine rev-parse --short HEAD)"
-          built="Built by GitHub Actions from commit ${GITHUB_SHA} with detection engine ${engine} (${engine_commit})."
+          engine_commit="$(git -C ../../safetycatch-engine rev-parse HEAD)"
+          built="Built by GitHub Actions from commit ${GITHUB_SHA} with detection engine ${engine} (commit ${engine_commit}, pinned in engine.lock.json; also recorded inside the package as dist/BUILDINFO.json)."
           {
             echo "Test version. Needs [Node.js](https://nodejs.org/) 22.18 or newer on Windows 10 or 11."
             echo

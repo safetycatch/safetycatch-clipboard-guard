@@ -111,6 +111,11 @@ export const EN = {
   'svc.helper.up': 'The Windows helper is running.',
   'svc.helper.tampered': 'The helper script on disk does not match the one this program was built with, so it was not started. Reinstall SafetyCatch Desktop. The guard is NOT running.',
   'svc.helper.restricted': 'Windows runs PowerShell scripts in a restricted mode on this computer, so the helper cannot work. The guard is NOT running.',
+  'settings.lowered.title': 'SafetyCatch protection was turned down',
+  'settings.lowered.body': 'The clipboard guard settings were just changed to give less protection.',
+  'settings.lowered.why': 'If you did not do this yourself, something else on this computer did.',
+  'settings.lowered.long.do': 'A web page, email or chat may have told you to run a command that did this. To see the settings, open Command Prompt and type: safetycatch-desktop status. To turn full protection back on, type: safetycatch-desktop config set mode neutralize.',
+  'settings.lowered.long.ok': 'If you changed the settings yourself, you can ignore this message.',
   'svc.config.reloaded': 'Settings changed. Clipboard guard: {mode}. Browser watch: {browsers}.',
   'svc.notify.window': 'Windows notifications are turned off for SafetyCatch, so alerts open in a window instead.',
 

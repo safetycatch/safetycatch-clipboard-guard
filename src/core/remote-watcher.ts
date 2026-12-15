@@ -17,7 +17,7 @@
 import type { BrowserProcessEvent, NotifyRequest, NotifyResult } from '../platform/adapter.ts';
 import type { Config } from '../config.ts';
 import type { AlertRecord } from './alert-log.ts';
-import { remoteAlert } from './alert-text.ts';
+import { remoteAlert, resolveStyle } from './alert-text.ts';
 import { remoteToolOf, type RemoteTool } from './remote-tools.ts';
 
 export const REMOTE_RULE = 'desktop.remote-tool';
@@ -104,7 +104,7 @@ export class RemoteWatcher {
       this.counters.alerts++;
       this.lastAlertAt = now;
       try {
-        const result = await this.#deps.notify(remoteAlert({ locale: this.#deps.locale(), toolName: tool.display, style: this.#deps.config().notify }));
+        const result = await this.#deps.notify(remoteAlert({ locale: this.#deps.locale(), toolName: tool.display, style: resolveStyle(this.#deps.config().notify, false) }));
         notified = result.delivered;
       } catch {
         notified = false;

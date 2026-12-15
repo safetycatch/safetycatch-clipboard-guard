@@ -9,7 +9,7 @@ A small background guard for your Windows PC. It protects against two tricks tha
 Everything happens on your computer. Nothing is uploaded. There is no account and no telemetry.
 
 - **Who it is for:** ordinary Windows users, and the people who look after their computers.
-- **Status:** 0.6.0, a test version. Windows 10 and 11. Part of the [SafetyCatch](../README.md) suite; detection of dangerous commands comes from [safetycatch-engine](../safetycatch-engine/).
+- **Status:** 0.7.0, a test version. Windows 10 and 11. Part of the [SafetyCatch](../README.md) suite; detection of dangerous commands comes from [safetycatch-engine](../safetycatch-engine/).
 - **What it is not:** an antivirus. It guards two specific moments. Keep Microsoft Defender (or your antivirus) on.
 
 ## Install and run
@@ -19,13 +19,13 @@ You need Windows 10 or 11 and [Node.js](https://nodejs.org/) 22.18 or newer (the
 Open **Command Prompt** (Start, type `cmd`) and install it with one command. The line for the newest version is always on the [latest release](https://github.com/safetycatch/safetycatch-clipboard-guard/releases/latest).
 
 ```bat
-npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.6.0/safetycatch-clipboard-guard-0.6.0.tgz
+npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.7.0/safetycatch-clipboard-guard-0.7.0.tgz
 
 rem run the guard in this window (Ctrl+C stops it)
 safetycatch-desktop start
 ```
 
-To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.6.0.tgz -R safetycatch/safetycatch-clipboard-guard`.
+To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.7.0.tgz -R safetycatch/safetycatch-clipboard-guard`. The package also holds `dist/BUILDINFO.json`, which names the detection engine version and commit it was built and tested with (pinned in `engine.lock.json`).
 
 If PowerShell answers "running scripts is disabled on this system", use Command Prompt instead: PowerShell blocks the small launcher files npm adds, Command Prompt does not.
 
@@ -79,7 +79,7 @@ Add `--lang es` (or `fr`, `pt`, `ar`, `hi`, `ur`, `id`) to any command for anoth
 | `browserWatch` | `on`, `off` | `on` | Watch for browsers started in remote-control mode. |
 | `remoteWatch` | `on`, `off` | `on` | Say so when a remote-control program (AnyDesk, TeamViewer, Quick Assist and others) starts. |
 | `cryptoWatch` | `on`, `off` | `on` | Warn about a swapped or look-alike wallet address and about a recovery phrase on the clipboard. |
-| `notify` | `toast`, `window`, `both` | `toast` | How alerts appear: a Windows notification, a window that stays on top, or both. |
+| `notify` | `auto`, `toast`, `window`, `both` | `auto` | How alerts appear: a Windows notification, a window that stays on top, or both. `auto` (0.7.0): a notification when the danger was already removed; notification **and** window when the alert is your only protection (warn mode, a look-alike wallet address, a browser started in remote-control mode), because warnings that look like every other notification get dismissed by habit. Settings saved by an older version keep their choice. |
 | `language` | `auto`, `en`, `es`, `fr`, `pt`, `ar`, `hi`, `ur`, `id` | `auto` | Language of alerts and messages. |
 | `clipboardIntervalMs` | 100 to 2000 | 250 | How often the clipboard is looked at. |
 | `browserIntervalMs` | 1000 to 60000 | 3000 | How often the list of browser processes is looked at. |
@@ -190,9 +190,9 @@ Please read these. A guard that overstates what it does is dangerous.
 **The program itself**
 
 - **Windows only for now.** On macOS and Linux only `status`, `log` and `config` work; nothing is watched. Adapters for them are on the roadmap. (macOS 26.4 and later warns about pasted Terminal commands by itself.)
-- **It runs as you, not as a protected service.** Malware that is already running as you can stop it, change its files or its settings. It is a guard for the moment *before* malware runs.
+- **It runs as you, not as a protected service.** Malware that is already running as you can stop it, change its files or its settings. It is a guard for the moment *before* malware runs. A copied command that would do this (write or delete files in `%APPDATA%\SafetyCatch\desktop`, end the SafetyCatch process or remove its start-up entry) is treated as dangerous, and when the settings are lowered while the guard runs, a notification says so, whoever made the change (0.7.0). Neither stops a program that is already running.
 - **Unsigned.** The helper is a PowerShell script started with `-ExecutionPolicy Bypass`, checked against a hash built into the program. Organisations that only allow signed scripts will block it. A natively signed service is the plan for version 2.
-- **Do Not Disturb** hides notification banners. The clipboard is still replaced; set `notify` to `both` or `window` if you want an alert you cannot miss.
+- **Do Not Disturb** hides notification banners. The clipboard is still replaced; with `notify` set to `auto` the alerts that are your only protection also open a window, and `both` or `window` give one for every alert.
 - **Languages.** Alerts and prompts are translated by machine into Spanish, French, Portuguese, Arabic, Hindi, Urdu and Indonesian and still need review by native speakers. Other command-line text is English.
 - **Cost.** Two background processes: Node (about 60 MB, 0.15 % of one processor core) and PowerShell (about 80 MB private memory; with the clipboard left alone 0.4 to 0.9 % of one core, more while many browser processes start). Measured on one 8-core laptop; see [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 

@@ -206,6 +206,28 @@ test('changed settings are picked up while running', async () => {
   }
 });
 
+test('0.7.0: lowering protection while running is announced with a notification; raising it is not', async () => {
+  const s = service();
+  try {
+    await s.svc.start();
+    const before = s.adapter.notifications.length;
+    s.store.writeConfig(config({ mode: 'off' }));
+    await s.svc.tick();
+    assert.equal(s.adapter.notifications.length, before + 1);
+    const notice = s.adapter.notifications.at(-1)!;
+    assert.equal(notice.tag, 'settings');
+    assert.equal(notice.title, 'SafetyCatch protection was turned down');
+    assert.equal(notice.style, 'toast');
+    s.clock.advance(1000);
+    s.store.writeConfig(config({ mode: 'neutralize', notify: 'both' }));
+    await s.svc.tick();
+    assert.equal(s.adapter.notifications.length, before + 1, 'more protection: no notice');
+    await s.svc.stop();
+  } finally {
+    s.temp.remove();
+  }
+});
+
 test('a browser alert reaches the notification, the log and the status line', async () => {
   const s = service();
   try {
@@ -652,7 +674,7 @@ test('cleanup removes what was added to Windows and keeps the data unless asked'
     assert.equal(c.adapter.identityRemoved, 1);
     assert.equal(c.store.readConfig().config.notify, 'both');
     assert.equal(await c.run('cleanup', '--data'), EXIT.ok);
-    assert.equal(c.store.readConfig().config.notify, 'toast', 'settings are gone: defaults again');
+    assert.equal(c.store.readConfig().config.notify, 'auto', 'settings are gone: defaults again');
   } finally {
     c.temp.remove();
   }

@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
+Fixes from the round-4 review (multi-agent audit with an independent check of every finding).
+
+### Security
+
+- **A release bundled whatever the engine's main branch held.** The tool uses the engine as `link:../safetycatch-engine`, so the lockfile pinned nothing, and the release workflow checked the engine out without a commit. Now `engine.lock.json` names the engine version and commit this version was tested with; the release workflow checks out exactly that commit, `scripts/pack.ts` refuses to pack with any other engine version or commit, and the package carries `dist/BUILDINFO.json` with the pinned values, which the signed build provenance covers. Engine for this release: 0.1.33 (`ff99018`).
+- **Self-protection only knew the program's own commands.** A copied first step that wrote `{"mode":"off"}` into `%APPDATA%\SafetyCatch\desktop\config.json`, deleted that folder, or ended the SafetyCatch process or its start-up entry was not treated as weakening the guard. Now text that names the guard's folder next to a file-changing word, or names SafetyCatch next to `taskkill`, `Stop-Process`, `schtasks`, `reg delete` and similar, is `desktop.self-protect` (high, removed in the default mode). A plain `taskkill /im node.exe` with no SafetyCatch wording stays untouched.
+- **Lowered settings were announced only in a minimised console.** When the settings change while the guard runs and the change gives less protection, a notification now says so (`SafetyCatch protection was turned down`), whoever made the change, and the service log records `settings-lowered`. THREAT_MODEL T2 no longer says the lure "cannot" turn the guard off; it says what is and is not covered.
+
+### Changed
+
+- **New default `notify: auto`.** An alert that is the person's only protection (warn mode, a failed removal, a look-alike wallet address, a browser started in remote-control mode) now shows the window that stays on top as well as the notification, because warnings that look like routine notifications are dismissed by habit (Vance et al., "The Fog of Warnings", AIS, 2025). When the danger was already removed, a notification is enough, as before. `toast`, `window` and `both` still apply to every alert. Settings files written by an older version that hold `"notify": "toast"` keep it (they cannot be told apart from a deliberate choice): run `safetycatch-desktop config set notify auto` to switch.
+- The new notification texts exist in all 8 languages (machine translation, like the other alerts).
+- 7 tests (398 in all).
+
 ## [0.6.0] - 2026-12-16
 
 ### Added

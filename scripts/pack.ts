@@ -19,6 +19,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { engineMismatch, readEngineLock } from './engine-lock.ts';
+
 interface Pkg {
   name: string;
   version: string;
@@ -56,6 +58,19 @@ for (const [, file] of bins) {
   if (!existsSync(path.join(root, file))) throw new Error(`${file} is missing: run the build first`);
 }
 
+// 0. The engine bundled into dist/ must be the one this version was tested with.
+const lock = readEngineLock(root);
+const engineDir = path.join(root, '..', 'safetycatch-engine');
+const engineVersion = (JSON.parse(readFileSync(path.join(engineDir, 'package.json'), 'utf8')) as Pkg).version;
+let engineCommit: string | null = null;
+try {
+  engineCommit = execFileSync('git', ['-C', engineDir, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+} catch {
+  engineCommit = null;
+}
+const problems = engineMismatch(lock, { version: engineVersion, commit: engineCommit });
+if (problems.length > 0) throw new Error(`${problems.join('; ')}. Test with the new engine, then update engine.lock.json.`);
+
 // 1. A clean copy of what the package ships.
 rmSync(out, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });
@@ -64,6 +79,13 @@ for (const entry of pkg.files ?? []) {
   if (!existsSync(from)) throw new Error(`"${entry}" is listed in "files" but missing`);
   cpSync(from, path.join(stage, entry), { recursive: true });
 }
+
+// Which engine is inside, for anyone who unpacks the download. The signed
+// build provenance covers the whole .tgz, so it covers this file too.
+writeFileSync(
+  path.join(stage, 'dist', 'BUILDINFO.json'),
+  `${JSON.stringify({ name: pkg.name, version: pkg.version, engine: { version: lock.version, commit: lock.commit, checkedCommit: engineCommit !== null } }, null, 2)}\n`,
+);
 
 // 2. package.json for users: no build scripts, no development tools, no sibling folders.
 const KEEP = ['name', 'version', 'description', 'license', 'author', 'type', 'private', 'engines', 'os', 'bin', 'main', 'exports', 'types', 'files', 'keywords'];
