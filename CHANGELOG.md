@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-15
+
+### Fixed
+
+- **Everyday network commands are left alone.** With engine 0.1.28 the guard rated `net use Z: \\fileserver\share`, `pushd \\nas\media`, `robocopy` from a private address, `msiexec` from an office file server, `certutil -decode` of a certificate and a printer install through `rundll32 printui.dll` as high, and in neutralise mode it would have replaced them on the clipboard. Engine 0.1.29 rates them as ordinary; the same shares on the internet, WebDAV markers and "net use" with a web address still count.
+
+### Added
+
+- Through engine 0.1.29: a download that is unpacked or decoded on its way into a shell (gunzip, base64 -d, tr and similar between the download and `bash`), the 2026 macOS and Linux paste-and-run shape, is rated high.
+- 3 new tests (361).
+
+### Changed
+
+- Built with SafetyCatch engine 0.1.29.
+
 ## [0.5.0] - 2026-12-11
 
 Second round from the audit against 2025-2026 reports: the clipboard thieves reported in 2026 swap addresses of more coins than the guard knew.
