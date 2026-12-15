@@ -61,6 +61,9 @@ const COMMAND_WORDS = [
   // engine 0.1.21: download-warning removal, browser tampering, AI agents started without their safety prompts
   'unblock-file', 'zone\\.identifier', 'secure preferences', 'load-extension', 'remote-debugging-(?:port|pipe)',
   'dangerously-[a-z-]{4,60}', 'trust-all-tools', 'allow-all-tools', 'bypasspermissions',
+  // 0.5.2 (second audit, local run): words in engine rules that no entry above let through
+  'invokecommand', 'invokescript', 'runspacefactory', 'deflatestream', 'gzipstream', 'get-clipboard', 'certreq', 'certoc',
+  'mpcmdrun', 'msedge', 'esentutl', 'extrac32', 'dig(?=\\s{1,3}(?:[@+$]|\\S{1,80}\\.\\S))',
   // this program: a pasted command that weakens the guard is itself suspicious
   'safetycatch-desktop',
 ];

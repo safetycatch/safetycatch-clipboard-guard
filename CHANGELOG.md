@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-15
+
+Three defects found by running the guard against the second audit's samples.
+
+### Fixed
+
+- **Commands that never reached the engine.** The guard first decides cheaply whether copied text can be a command at all. Text built on `InvokeCommand.InvokeScript`, `RunspaceFactory`, `DeflateStream` / `GzipStream`, `Get-Clipboard`, `certreq`, `certoc`, `MpCmdRun`, `msedge`, `esentutl`, `extrac32` or a `dig` lookup was dropped at that step, although the engine has rules for it. These words now pass. Dig in an ordinary sentence still does not.
+- **Unrelated addresses called look-alikes.** Two addresses that share a run of four or more of one character at the start or the end (contract and vanity addresses that begin `0x000000`, program ids that end in `1111`) were reported as a look-alike of each other. Such a run no longer counts; what follows it, and the other end, still do. For TON addresses the comparison starts one character later, because the third character is one of four letters for every wallet.
+- **Addresses inside payment links.** `bitcoin:<address>?amount=0.1`, `litecoin:`, `dogecoin:`, `ethereum:<address>@1` and `ethereum:pay-<address>`, `tron:`, `solana:`, `monero:` and `ton://transfer/<address>` were not recognised as addresses, so a swap after copying such a link went unseen. The link and the bare address are now the same address. A link with a wrong checksum, or with an address of another coin, is not an address.
+- 7 new tests (368). Tested with detection engine 0.1.30.
+
+### Not done yet
+
+- A thief that listens for the copy event itself replaces the address before a guard that looks every 250 ms can see the original. Catching that needs a different signal (the token that was on the clipboard a moment before a valid address appeared); it is planned, not in this release.
+
 ## [0.5.1] - 2026-12-15
 
 ### Fixed

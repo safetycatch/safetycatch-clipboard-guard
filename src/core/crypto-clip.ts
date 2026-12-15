@@ -186,10 +186,33 @@ function tonAccount(text: string): string | null {
   return data.subarray(1, 34).toString('hex');
 }
 
+/** Payment links: the scheme and the address family it must hold. */
+const PAY_SCHEMES: Readonly<Record<string, AddressFamily>> = { bitcoin: 'bitcoin', litecoin: 'litecoin', dogecoin: 'dogecoin', ethereum: 'evm', tron: 'tron', solana: 'solana', monero: 'monero' };
+const PAY_LINK_RE = /^(bitcoin|litecoin|dogecoin|ethereum|tron|solana|monero):(?:pay-)?([A-Za-z0-9]{26,106})(?:[@/?#][^\s]{0,400})?$/i;
+const TON_LINK_RE = /^ton:\/\/transfer\/([A-Za-z0-9+/_-]{48})(?:[?#][^\s]{0,400})?$/i;
+
+/**
+ * 0.5.2: the address inside a payment link ("bitcoin:<address>?amount=0.1", "ethereum:0x...@1", "ton://transfer/..."),
+ * or null. The address and its link are one address: a wallet that copies the link and a thief that pastes the bare
+ * address must still be seen as a swap.
+ */
+function linkedAddress(s: string): WalletAddress | null {
+  const ton = TON_LINK_RE.exec(s);
+  if (ton !== null) {
+    const inner = walletAddress(ton[1] ?? '');
+    return inner?.family === 'ton' ? inner : null;
+  }
+  const m = PAY_LINK_RE.exec(s);
+  if (m === null) return null;
+  const inner = walletAddress(m[2] ?? '');
+  return inner !== null && inner.family === PAY_SCHEMES[(m[1] ?? '').toLowerCase()] ? inner : null;
+}
+
 /** The wallet address that makes up the whole text (spaces around it allowed), or null. */
 export function walletAddress(text: string): WalletAddress | null {
-  if (text.length > MAX_ADDRESS_CHARS + 20) return null;
+  if (text.length > MAX_ADDRESS_CHARS + 20) return text.length <= 540 && text.includes(':') ? linkedAddress(text.trim()) : null;
   const s = text.trim();
+  if (s.includes(':')) return linkedAddress(s);
   if (s.length < 26 || s.length > MAX_ADDRESS_CHARS) return null;
   if (/^0x[0-9a-fA-F]{40}$/.test(s)) {
     const canonical = s.toLowerCase();
@@ -229,8 +252,9 @@ export function walletAddress(text: string): WalletAddress | null {
   }
   if (/^[A-Za-z0-9+/_-]{48}$/.test(s)) {
     const account = tonAccount(s);
-    // The first two characters only say "bounceable or not"; what people compare is what follows.
-    if (account) return { family: 'ton', canonical: account, body: s.slice(2) };
+    // The first two characters only say "bounceable or not", and the third is one of four letters for every
+    // wallet on the main chain (0.5.2); what people compare is what follows.
+    if (account) return { family: 'ton', canonical: account, body: s.slice(3) };
   }
   // Solana: 32 bytes in Base58 with no checksum, so the shape is all there is to test. Letters of both cases and a
   // digit are asked for, which a real address has and an ordinary word or identifier of that length often has not.
@@ -273,9 +297,22 @@ export const END_CHARS = 6;
  * an accidental match between two real addresses below one in a million.
  */
 export function looksAlike(a: { head: string; tail: string }, b: { head: string; tail: string }): boolean {
-  const head = sharedEnds(a.head, b.head).head;
-  const tail = sharedEnds(a.tail, b.tail).tail;
+  const head = sharedEnds(a.head, b.head).head - sharedRun(a.head, b.head, false);
+  const tail = sharedEnds(a.tail, b.tail).tail - sharedRun(a.tail, b.tail, true);
   return (head >= 3 && tail >= 4) || head >= END_CHARS || tail >= END_CHARS;
+}
+
+/**
+ * 0.5.2: length of a run of four or more of one character that both ends share ("0x000000..." contract and vanity
+ * addresses, Solana program ids that end in "1111"). Such a run is common to many unrelated addresses, so it does
+ * not count towards "alike". 0 when there is no such run.
+ */
+function sharedRun(a: string, b: string, fromEnd: boolean): number {
+  const at = (s: string, i: number): string | undefined => s[fromEnd ? s.length - 1 - i : i];
+  const first = at(a, 0);
+  let run = 0;
+  while (run < a.length && run < b.length && at(a, run) === first && at(b, run) === first) run++;
+  return run >= 4 ? run : 0;
 }
 
 // The ten BIP-39 word lists. English is looked at first; the index of another list is built the first time a
