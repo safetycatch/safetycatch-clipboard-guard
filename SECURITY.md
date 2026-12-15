@@ -13,7 +13,7 @@ We aim to acknowledge reports within 7 days and to agree a fix and a disclosure 
 This program reads the clipboard, so we treat the following as security issues, not just bugs:
 
 - Clipboard text, a browser command line or a file path ending up **on disk**, in a log, in the status file, in a notification, or anywhere outside this program's memory.
-- Content that an application marked private (password managers) being **read** by the helper.
+- Content that an application marked "do not monitor" (`ExcludeClipboardContentFromMonitorProcessing`, used by password managers) being **read** by the helper, or text marked only "not in history / not synced" being **kept** after it was checked.
 - Any way to make the helper or the service **run text as code**: PowerShell built from data, command injection through the clipboard, a process name, a path, a settings file, a status file or a request file.
 - A helper script that does not match its pinned hash **being started**, or the hash check being skipped.
 - A helper process that **stays running** after the service has stopped or died.

@@ -24,8 +24,8 @@ import type { ClipboardEvent, NotifyRequest, NotifyResult, SetClipboardOptions, 
 import { CLIPBOARD_TEXT_CAP } from '../product.ts';
 import { cleanRuleIds, type AlertAction, type AlertRecord } from './alert-log.ts';
 import { clipboardAlert, coinAlert, type ClipboardOutcome } from './alert-text.ts';
-import { analysisWindows, privacyReason, SELF_PROTECT_RULE, weakensGuard } from './clipboard-policy.ts';
-import { END_CHARS, isPrivateKey, isRecoveryPhrase, looksAlike, walletAddress, type AddressFamily } from './crypto-clip.ts';
+import { analysisWindows, privacyReason, quietReason, SELF_PROTECT_RULE, weakensGuard } from './clipboard-policy.ts';
+import { END_CHARS, isPrivateKey, isRecoveryPhrase, looksAlike, isBareAddress, walletAddress, type AddressFamily } from './crypto-clip.ts';
 import { looksLikeCommand, type PrefilterReason } from './prefilter.ts';
 
 type GuardAction =
@@ -267,18 +267,26 @@ export class ClipboardGuard {
     // Any change of the clipboard means a waiting recovery phrase is gone.
     if (this.#phrase && this.#phrase.seq !== event.seq) this.#phrase = null;
     const text = event.text;
+    // "Not in history / not synced" (every copy in a private browser window): checked, never remembered.
+    const quiet = quietReason(event) !== null;
     // A swap replaces one address directly with another: anything else in between ends the watch.
-    if (event.kind !== 'text' || typeof text !== 'string' || walletAddress(text) === null) this.#lastAddress = null;
+    if (quiet || event.kind !== 'text' || typeof text !== 'string' || walletAddress(text) === null) this.#lastAddress = null;
     if (event.kind !== 'text' || typeof text !== 'string' || text.length === 0) return { action: 'none' };
     this.counters.events++;
 
-    if (config.cryptoWatch) {
-      const coin = await this.#coin(event, text);
-      if (coin) return coin;
+    let coin: GuardOutcome | null = null;
+    if (config.cryptoWatch && !quiet) {
+      coin = await this.#coin(event, text);
+      // 0.5.4: a payment link can carry more text ("bitcoin:<address>/;<command>" still runs the command in a
+      // shell), so only a bare address skips the command check.
+      if (coin && isBareAddress(text)) return coin;
     }
 
     const filter = looksLikeCommand(text);
     if (!filter.pass) {
+      if (coin) return coin;
+      // 0.5.4: the helper sends at most 400,000 characters; the part it cut was not checked.
+      if (event.truncated) return this.#unchecked();
       this.counters.dropped++;
       return { action: 'dropped', prefilter: filter.reason };
     }
@@ -286,7 +294,8 @@ export class ClipboardGuard {
     this.counters.analysed++;
     const assessment = assessClipboardText(text, this.#deps.analyze);
     if (levelRank(assessment.level) < levelRank('high')) {
-      if (assessment.incomplete) return this.#unchecked();
+      if (coin) return coin;
+      if (assessment.incomplete || event.truncated) return this.#unchecked();
       return { action: 'clean', level: assessment.level };
     }
 
@@ -317,7 +326,8 @@ export class ClipboardGuard {
         alertText = 'neutralized';
         this.counters.neutralized++;
         const keepMs = config.restoreMinutes * 60_000;
-        this.#blocked = { text: text.length > CLIPBOARD_TEXT_CAP ? text.slice(0, CLIPBOARD_TEXT_CAP) : text, at: now, expiresAt: now + keepMs, level, rules };
+        // Text from a private browser window is not kept to be put back.
+        this.#blocked = quiet ? null : { text: text.length > CLIPBOARD_TEXT_CAP ? text.slice(0, CLIPBOARD_TEXT_CAP) : text, at: now, expiresAt: now + keepMs, level, rules };
       }
     } else {
       action = 'warned';

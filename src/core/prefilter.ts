@@ -72,7 +72,7 @@ const COMMAND_WORD_RE = new RegExp(`(?<![a-z0-9])(?:${COMMAND_WORDS.join('|')})(
 
 /** Two-word forms of short, common words that only mean something as a pair. */
 const COMMAND_PHRASE_RE =
-  /[&.]\s{0,3}\(\s{0,3}(?:gal|gcm|get-alias|get-command)\s|(?<![a-z0-9])(?:cmd\s{0,3}\/[ckr]|sh\s{1,3}-c|start\s{1,3}(?:\/|"|https?:|\\\\|[a-z]:\\)|reg(?:\.exe)?\s{1,3}(?:add|delete|import|export|save)|net1?\s{1,3}(?:use|user|localgroup|share|start|stop)|sc\s{1,3}(?:create|config|start|stop|delete)|rm\s{1,3}-[a-z]{0,6}[rf]|dd\s{1,3}if=|del\s{1,3}\/|rd\s{1,3}\/s|rmdir\s{1,3}\/s|format\s{1,3}[a-z]:|cipher\s{1,3}\/w|attrib\s{1,3}[+-]|nc\s{1,3}-|defaults\s{1,3}write|security\s{1,3}(?:find|dump|unlock|add)|history\s{1,3}-c|open\s{1,3}-a|\/dev\/(?:tcp|udp)\/|\/etc\/(?:passwd|shadow|sudoers)|~\/\.(?:ssh|bashrc|zshrc|profile|bash_profile))/i;
+  /[&.]\s{0,3}\(\s{0,3}(?:gal|gcm|get-alias|get-command)[\s(]|(?<![a-z0-9])(?:cmd\s{0,3}\/[ckr]|sh\s{1,3}-c|start\s{1,3}(?:\/|"|https?:|\\\\|[a-z]:\\)|reg(?:\.exe)?\s{1,3}(?:add|delete|import|export|save)|net1?\s{1,3}(?:use|user|localgroup|share|start|stop)|sc\s{1,3}(?:create|config|start|stop|delete)|rm\s{1,3}-[a-z]{0,6}[rf]|dd\s{1,3}if=|del\s{1,3}\/|rd\s{1,3}\/s|rmdir\s{1,3}\/s|format\s{1,3}[a-z]:|cipher\s{1,3}\/w|attrib\s{1,3}[+-]|nc\s{1,3}-|defaults\s{1,3}write|security\s{1,3}(?:find|dump|unlock|add)|history\s{1,3}-c|open\s{1,3}-a|\/dev\/(?:tcp|udp)\/|\/etc\/(?:passwd|shadow|sudoers)|~\/\.(?:ssh|bashrc|zshrc|profile|bash_profile))/i;
 
 /** Paths to other computers and link types that open programs instead of pages. */
 const NETWORK_PATH_RE =

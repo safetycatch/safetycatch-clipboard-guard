@@ -25,7 +25,10 @@ export const FORMAT_CLOUD = 'CanUploadToCloudClipboard';
  */
 export const FORMAT_HISTORY_ITEM = 'ClipboardHistoryItemId';
 
-export type PrivacyReason = 'exclude-format' | 'history-off' | 'cloud-off';
+export type PrivacyReason = 'exclude-format';
+
+/** Content that may be read and checked in memory, but must not be remembered (see {@link quietReason}). */
+export type QuietReason = 'history-off' | 'cloud-off';
 
 export interface PrivacyInput {
   formats: readonly string[];
@@ -44,6 +47,22 @@ export interface PrivacyInput {
 export function privacyReason(input: PrivacyInput): PrivacyReason | null {
   const names = input.formats.map((f) => f.toLowerCase());
   if (names.includes(FORMAT_EXCLUDE.toLowerCase()) && !names.includes(FORMAT_HISTORY_ITEM.toLowerCase())) return 'exclude-format';
+  return null;
+}
+
+/**
+ * 0.5.4: content marked "do not keep in clipboard history" or "do not sync",
+ * without the "do not monitor" marker. Chromium marks every copy made in an
+ * Incognito or InPrivate window this way (ClipboardHostImpl::CommitWrite calls
+ * MarkAsOffTheRecord), so treating these markers as "do not read" let a fake
+ * "verify you are human" page in a private window put any command on the
+ * clipboard unchecked. Such text is checked in memory (pre-filter, then the
+ * engine), but the wallet watch does not remember it, no copy is kept to put
+ * back, and nothing about it is written anywhere. A marker that is present but
+ * whose value is unknown counts as "no".
+ */
+export function quietReason(input: PrivacyInput): QuietReason | null {
+  const names = input.formats.map((f) => f.toLowerCase());
   if (input.historyAllowed === false) return 'history-off';
   if (input.cloudAllowed === false) return 'cloud-off';
   if (names.includes(FORMAT_HISTORY.toLowerCase()) && input.historyAllowed !== true) return 'history-off';

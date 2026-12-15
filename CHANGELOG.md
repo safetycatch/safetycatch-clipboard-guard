@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-15
+
+Fixes from the third audit (multi-agent code review with an independent check of every finding).
+
+### Security
+
+- **Copies made in a private browser window were never checked.** Chrome and Edge mark every copy in an Incognito or InPrivate window "do not keep in clipboard history" and "do not sync" (`CanIncludeInClipboardHistory` = 0, `CanUploadToCloudClipboard` = 0). The guard treated those markers like a password manager's "do not monitor" marker and did not read the text, so a fake "verify you are human" page opened in a private window could put any command on the clipboard unseen. Now only `ExcludeClipboardContentFromMonitorProcessing` means "do not read". Text with only the other two markers is checked in memory; the wallet watch does not remember it and no copy is kept to be put back. The README, THREAT_MODEL and SECURITY files say this.
+- **A payment link in front of a command skipped the command check.** `bitcoin:<address>/;<command>` was taken as a payment link and the rest was never analysed, although a shell runs the part after `;`. Now only a bare address skips the command check, and the part of a payment link after the address may hold only the characters of a payment request.
+
+### Fixed
+
+- The pre-filter passes `.(gcm('i?x'))`, a wildcard command lookup written without a space; with engine 0.1.33 the whole download-and-run line is high.
+- Text longer than the helper sends (400,000 characters) is "could not check" instead of "clean" when the part that was read holds nothing dangerous.
+- Solana secret keys (Base58 of a 64-byte seed and public key) are recognised as private keys and cleared from the clipboard like Bitcoin keys. The public half is derived from the seed and compared, so a transaction signature is not mistaken for a key.
+
+### Changed
+
+- Engine 0.1.33 (third-audit fixes: an attacker address could pass as an official installer through shell quoting; more shell forms after a pipe; line continuations; two slow patterns; wildcard command lookups).
+
 ## [0.5.3] - 2026-12-15
 
 Carries engine 0.1.31. No change to the guard's own code.

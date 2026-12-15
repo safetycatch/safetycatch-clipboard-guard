@@ -9,7 +9,7 @@ A small background guard for your Windows PC. It protects against two tricks tha
 Everything happens on your computer. Nothing is uploaded. There is no account and no telemetry.
 
 - **Who it is for:** ordinary Windows users, and the people who look after their computers.
-- **Status:** 0.5.3, a test version. Windows 10 and 11. Part of the [SafetyCatch](../README.md) suite; detection of dangerous commands comes from [safetycatch-engine](../safetycatch-engine/).
+- **Status:** 0.5.4, a test version. Windows 10 and 11. Part of the [SafetyCatch](../README.md) suite; detection of dangerous commands comes from [safetycatch-engine](../safetycatch-engine/).
 - **What it is not:** an antivirus. It guards two specific moments. Keep Microsoft Defender (or your antivirus) on.
 
 ## Install and run
@@ -19,13 +19,13 @@ You need Windows 10 or 11 and [Node.js](https://nodejs.org/) 22.18 or newer (the
 Open **Command Prompt** (Start, type `cmd`) and install it with one command. The line for the newest version is always on the [latest release](https://github.com/safetycatch/safetycatch-clipboard-guard/releases/latest).
 
 ```bat
-npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.5.3/safetycatch-clipboard-guard-0.5.3.tgz
+npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.5.4/safetycatch-clipboard-guard-0.5.4.tgz
 
 rem run the guard in this window (Ctrl+C stops it)
 safetycatch-desktop start
 ```
 
-To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.5.3.tgz -R safetycatch/safetycatch-clipboard-guard`.
+To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.5.4.tgz -R safetycatch/safetycatch-clipboard-guard`.
 
 If PowerShell answers "running scripts is disabled on this system", use Command Prompt instead: PowerShell blocks the small launcher files npm adds, Command Prompt does not.
 
@@ -113,7 +113,8 @@ The clipboard holds passwords, private messages and bank details. The program is
 **What is read**
 
 - The **text** on the clipboard, when it changes. Nothing else: not images, not files.
-- Content that an app marked as private is **not read at all**. Password managers and browsers' password tools do this with the Windows clipboard formats `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` = 0 and `CanUploadToCloudClipboard` = 0. The helper checks for them before it touches the text. (One exception that is not private content: an entry you pick from Windows clipboard history with Win+V carries the first marker too, added by Windows itself. Those entries are checked, otherwise a removed command could be fetched back from the history unseen.)
+- Content that an app marked **"do not monitor"** is **not read at all**. Password managers do this with the Windows clipboard format `ExcludeClipboardContentFromMonitorProcessing`. The helper checks for it before it touches the text.
+- Content marked only **"do not keep in clipboard history" or "do not sync"** (`CanIncludeInClipboardHistory` = 0, `CanUploadToCloudClipboard` = 0) is read and checked **in memory only** (since 0.5.4). Chrome and Edge mark every copy made in an Incognito or InPrivate window this way, so skipping it let a fake "verify you are human" page in a private window put any command on the clipboard unchecked. For such text the wallet watch keeps no memory, no copy is kept to be put back, and, as for all text, nothing is written anywhere. A browser's own password tool may copy a password with the same markers: it is dropped by the pre-filter at once (a password does not look like a command) and never stored. (One exception that is not private content: an entry you pick from Windows clipboard history with Win+V carries the first marker too, added by Windows itself. Those entries are checked, otherwise a removed command could be fetched back from the history unseen.)
 - For the browser watch: the list of running browser processes with their command lines, and the program that started each browser. For a profile folder named on such a command line: whether it exists, when it was created and how large its cookie file is (sizes and dates only; no file is opened).
 
 **What happens to it**
@@ -173,7 +174,7 @@ Please read these. A guard that overstates what it does is dangerous.
 - **Only whole addresses are checked**: an address on its own (spaces around it are fine), not inside a sentence or a `bitcoin:` link. Bitcoin (legacy, P2SH, SegWit, Taproot), Litecoin, Dogecoin, TRON, TON and Monero addresses must pass their checksum. Two kinds have no checksum to test: Ethereum-style addresses are 40 hex digits (so the same check covers every EVM chain), and a Solana address is any 32 bytes written in Base58, so other text of that shape (some keys and identifiers) is taken for one. XRP, Cardano, Bitcoin Cash and others are not recognised.
 - **Both spellings of a TON wallet count as one address** (the ones starting EQ and UQ), so copying one after the other is not a swap. Test-network addresses of any coin are ignored.
 - **Recovery phrases in the BIP-39 format only**, in its ten word lists. Electrum's and Monero's own phrase formats and phrases with a typo are not recognised.
-- **Private keys in Bitcoin's wallet import format only.** An Ethereum private key is 64 hex digits, which is also what a file hash looks like, and a Solana key cannot be told from a transaction signature; neither is reported.
+- **Private keys in Bitcoin's wallet import format and Solana's exported form** (since 0.5.4: 64 bytes in Base58, a seed followed by its own public key, which is checked, so a transaction signature is not mistaken for a key). An Ethereum private key is 64 hex digits, which is also what a file hash looks like, so it is not reported.
 - Copying two different addresses yourself within two seconds gives a false "swapped" alarm; the alert says so.
 
 **The browser watch is a tripwire, not prevention**
@@ -213,7 +214,7 @@ The smoke run refuses to start unless called through `pnpm run smoke`, and stops
 
 | Package | Version | License | Why |
 |---|---|---|---|
-| [safetycatch-engine](../safetycatch-engine/) | 0.1.31 (`link:../safetycatch-engine`) | Apache-2.0, rules CC-BY-4.0 | Analyses clipboard text as a possible paste-and-run command and provides the translated rule titles. Pure TypeScript, no network. Bundled into the program file in `dist/` together with its one dependency, `tldts` 7.6.0 (MIT; Public Suffix List data, MPL-2.0). |
+| [safetycatch-engine](../safetycatch-engine/) | 0.1.33 (`link:../safetycatch-engine`) | Apache-2.0, rules CC-BY-4.0 | Analyses clipboard text as a possible paste-and-run command and provides the translated rule titles. Pure TypeScript, no network. Bundled into the program file in `dist/` together with its one dependency, `tldts` 7.6.0 (MIT; Public Suffix List data, MPL-2.0). |
 | [@scure/bip39](https://github.com/paulmillr/scure-bip39) | 2.4.0 (exact) | MIT | Only its ten BIP-39 word lists are bundled (about 0.4 MB of the program file), to recognise recovery phrases; the checksum is computed with Node's own SHA-256. Released 2026-08-28. |
 | [@noble/hashes](https://github.com/paulmillr/noble-hashes) | 2.4.0 (exact) | MIT | Keccak-256, the hash in a Monero address's checksum (Node's own SHA-3 is a different function). Already a dependency of @scure/bip39. No dependencies of its own. Released 2026-08-27. |
 

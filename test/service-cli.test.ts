@@ -476,7 +476,7 @@ test('check-clipboard --json gives level and rule ids only', async () => {
     assert.equal(await c.run('check-clipboard', '--json'), EXIT.danger);
     assert.deepEqual(JSON.parse(c.out[0]!), { state: 'checked', level: 'high', rules: ['cmd.unix.pipe-to-shell'], truncated: false });
     c.out.length = 0;
-    c.adapter.clipboard = clip(ATTACKS['classic']!, { historyAllowed: false });
+    c.adapter.clipboard = clip(ATTACKS['classic']!, { formats: ['UnicodeText', FORMAT_EXCLUDE] });
     assert.equal(await c.run('check-clipboard', '--json'), EXIT.ok);
     assert.deepEqual(JSON.parse(c.out[0]!), { state: 'private' });
   } finally {

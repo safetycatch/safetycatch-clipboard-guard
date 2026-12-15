@@ -161,14 +161,15 @@ function Get-ClipboardSnapshot {
   if ($null -eq $data) { return $snapshot }
   $formats = $data.GetFormats($false)
   $snapshot.formats = $formats
+  # Only "exclude from monitoring" means "do not read". "Not in history" and
+  # "not synced" alone are set on every copy in a private browser window; such
+  # text is read and checked in memory, and the service does not remember it.
   $private = ($formats -contains $script:FormatExclude) -and -not ($formats -contains $script:FormatHistoryItem)
   if ($formats -contains $script:FormatHistory) {
     $snapshot.hist = Get-ClipboardFlag $data $script:FormatHistory
-    if ($snapshot.hist -eq 0) { $private = $true }
   }
   if ($formats -contains $script:FormatCloud) {
     $snapshot.cloud = Get-ClipboardFlag $data $script:FormatCloud
-    if ($snapshot.cloud -eq 0) { $private = $true }
   }
   if ($private) {
     # Marked private by the application that copied it. Do not read the text.

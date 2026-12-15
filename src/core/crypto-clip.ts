@@ -18,7 +18,7 @@
 // shape alone and are used only to notice a swap or a look-alike. Nothing
 // here keeps, logs or shows the text.
 
-import { createHash } from 'node:crypto';
+import { createHash, createPrivateKey, createPublicKey } from 'node:crypto';
 
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { wordlist as czech } from '@scure/bip39/wordlists/czech.js';
@@ -188,8 +188,15 @@ function tonAccount(text: string): string | null {
 
 /** Payment links: the scheme and the address family it must hold. */
 const PAY_SCHEMES: Readonly<Record<string, AddressFamily>> = { bitcoin: 'bitcoin', litecoin: 'litecoin', dogecoin: 'dogecoin', ethereum: 'evm', tron: 'tron', solana: 'solana', monero: 'monero' };
-const PAY_LINK_RE = /^(bitcoin|litecoin|dogecoin|ethereum|tron|solana|monero):(?:pay-)?([A-Za-z0-9]{26,106})(?:[@/?#][^\s]{0,400})?$/i;
-const TON_LINK_RE = /^ton:\/\/transfer\/([A-Za-z0-9+/_-]{48})(?:[?#][^\s]{0,400})?$/i;
+// 0.5.4: the part after the address may hold only the characters of a payment request (BIP-21, EIP-681).
+const PAY_LINK_RE = /^(bitcoin|litecoin|dogecoin|ethereum|tron|solana|monero):(?:pay-)?([A-Za-z0-9]{26,106})(?:[@/?#][A-Za-z0-9._~%=&+@/?#:-]{0,400})?$/i;
+const TON_LINK_RE = /^ton:\/\/transfer\/([A-Za-z0-9+/_-]{48})(?:[?#][A-Za-z0-9._~%=&+@/?#:-]{0,400})?$/i;
+
+/** True when the text is an address alone (with blanks around it), not a payment link or anything longer. */
+export function isBareAddress(text: string): boolean {
+  const s = text.trim();
+  return s.length > 0 && !/[\s:?#@/&;|$()\x60{}]/.test(s);
+}
 
 /**
  * 0.5.2: the address inside a payment link ("bitcoin:<address>?amount=0.1", "ethereum:0x...@1", "ton://transfer/..."),
@@ -270,12 +277,37 @@ export function walletAddress(text: string): WalletAddress | null {
  * checksum. Like a recovery phrase, whoever reads it controls the money.
  */
 export function isPrivateKey(text: string): boolean {
+  if (isSolanaSecret(text)) return true;
   if (text.length > 80) return false;
   const s = text.trim();
   if (!/^(?:5[1-9A-HJ-NP-Za-km-z]{50}|[KL][1-9A-HJ-NP-Za-km-z]{51})$/.test(s)) return false;
   const data = base58check(s);
   if (!data || data[0] !== 0x80) return false;
   return data.length === 33 || (data.length === 34 && data[33] === 0x01);
+}
+
+// PKCS#8 wrapper for a raw 32-byte Ed25519 seed (RFC 8410).
+const ED25519_PKCS8_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
+
+/**
+ * 0.5.4: a Solana secret key as wallets export it: Base58 of 64 bytes, the
+ * 32-byte seed followed by its own public key. The public half is derived from
+ * the seed and compared, so a 64-byte transaction signature (which looks the
+ * same) is not mistaken for a key.
+ */
+export function isSolanaSecret(text: string): boolean {
+  if (text.length > 100) return false;
+  const s = text.trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{86,88}$/.test(s)) return false;
+  const data = base58(s);
+  if (!data || data.length !== 64) return false;
+  try {
+    const key = createPrivateKey({ key: Buffer.concat([ED25519_PKCS8_PREFIX, Buffer.from(data.subarray(0, 32))]), format: 'der', type: 'pkcs8' });
+    const spki = createPublicKey(key).export({ format: 'der', type: 'spki' });
+    return Buffer.from(spki.subarray(spki.length - 32)).equals(Buffer.from(data.subarray(32, 64)));
+  } catch {
+    return false;
+  }
 }
 
 /** How many characters two address bodies share at the start and at the end. */

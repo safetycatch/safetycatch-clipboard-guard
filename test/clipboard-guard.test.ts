@@ -123,14 +123,20 @@ test('content marked private by its owner is not analysed (helper withheld the t
   assert.equal(guard.counters.private, 1);
 });
 
-test('content marked private is not analysed even if a faulty helper sent the text anyway', async () => {
+test('content marked "do not monitor" is not analysed even if a faulty helper sent the text anyway', async () => {
   const { guard, rec } = setup();
-  for (const extra of [{ formats: ['UnicodeText', FORMAT_EXCLUDE] }, { historyAllowed: false }, { cloudAllowed: false }]) {
-    const outcome = await guard.handle(clip(ATTACKS['classic']!, extra));
-    assert.equal(outcome.action, 'private');
-  }
+  const outcome = await guard.handle(clip(ATTACKS['classic']!, { formats: ['UnicodeText', FORMAT_EXCLUDE] }));
+  assert.equal(outcome.action, 'private');
   assert.equal(rec.analysed.length, 0);
   assert.equal(rec.clipboardWrites.length + rec.notifications.length + rec.logs.length, 0);
+});
+
+test('0.5.4: content marked only "not in history" or "not synced" (private browser windows) is checked', async () => {
+  for (const extra of [{ historyAllowed: false }, { cloudAllowed: false }]) {
+    const { guard } = setup();
+    assert.equal((await guard.handle(clip(ATTACKS['classic']!, extra))).action, 'neutralized');
+    assert.equal(await guard.restore(), 'nothing');
+  }
 });
 
 test('a dangerous command fetched back from clipboard history (Win+V) is caught again', async () => {

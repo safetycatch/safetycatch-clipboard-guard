@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { analysisWindows, FORMAT_CLOUD, FORMAT_EXCLUDE, FORMAT_HISTORY, FORMAT_HISTORY_ITEM, privacyReason, weakensGuard } from '../src/core/clipboard-policy.ts';
+import { analysisWindows, FORMAT_CLOUD, FORMAT_EXCLUDE, FORMAT_HISTORY, FORMAT_HISTORY_ITEM, privacyReason, quietReason, weakensGuard } from '../src/core/clipboard-policy.ts';
 
 const plain = { formats: ['UnicodeText', 'Text', 'Locale'], historyAllowed: null, cloudAllowed: null };
 
@@ -20,25 +20,39 @@ test('format names are compared without regard to case', () => {
   assert.equal(privacyReason({ ...plain, formats: ['unicodetext', FORMAT_EXCLUDE.toUpperCase()] }), 'exclude-format');
 });
 
-test('"may be kept in clipboard history" = 0 makes content private', () => {
-  assert.equal(privacyReason({ formats: ['UnicodeText', FORMAT_HISTORY], historyAllowed: false, cloudAllowed: null }), 'history-off');
+test('"may be kept in clipboard history" = 0 alone is checked quietly, not skipped (0.5.4: every Incognito copy has it)', () => {
+  const event = { formats: ['UnicodeText', FORMAT_HISTORY], historyAllowed: false, cloudAllowed: null };
+  assert.equal(privacyReason(event), null);
+  assert.equal(quietReason(event), 'history-off');
 });
 
-test('"may be synced to the cloud" = 0 makes content private', () => {
-  assert.equal(privacyReason({ formats: ['UnicodeText', FORMAT_CLOUD], historyAllowed: null, cloudAllowed: false }), 'cloud-off');
+test('"may be synced to the cloud" = 0 alone is checked quietly', () => {
+  const event = { formats: ['UnicodeText', FORMAT_CLOUD], historyAllowed: null, cloudAllowed: false };
+  assert.equal(privacyReason(event), null);
+  assert.equal(quietReason(event), 'cloud-off');
 });
 
-test('the history and cloud markers set to 1 do not make content private', () => {
-  assert.equal(privacyReason({ formats: ['UnicodeText', FORMAT_HISTORY, FORMAT_CLOUD], historyAllowed: true, cloudAllowed: true }), null);
+test('a Chromium Incognito copy (history = 0 and cloud = 0, no "exclude") is checked; a password manager copy with "exclude" is not read', () => {
+  const incognito = { formats: ['UnicodeText', FORMAT_HISTORY, FORMAT_CLOUD], historyAllowed: false, cloudAllowed: false };
+  assert.equal(privacyReason(incognito), null);
+  assert.equal(quietReason(incognito), 'history-off');
+  const manager = { formats: ['UnicodeText', FORMAT_EXCLUDE, FORMAT_HISTORY, FORMAT_CLOUD], historyAllowed: false, cloudAllowed: false };
+  assert.equal(privacyReason(manager), 'exclude-format');
 });
 
-test('a marker that is present but whose value is unknown counts as private', () => {
-  assert.equal(privacyReason({ formats: ['UnicodeText', FORMAT_HISTORY], historyAllowed: null, cloudAllowed: null }), 'history-off');
-  assert.equal(privacyReason({ formats: ['UnicodeText', FORMAT_CLOUD], historyAllowed: null, cloudAllowed: null }), 'cloud-off');
+test('the history and cloud markers set to 1 make content neither private nor quiet', () => {
+  const event = { formats: ['UnicodeText', FORMAT_HISTORY, FORMAT_CLOUD], historyAllowed: true, cloudAllowed: true };
+  assert.equal(privacyReason(event), null);
+  assert.equal(quietReason(event), null);
+});
+
+test('a marker that is present but whose value is unknown counts as "no"', () => {
+  assert.equal(quietReason({ formats: ['UnicodeText', FORMAT_HISTORY], historyAllowed: null, cloudAllowed: null }), 'history-off');
+  assert.equal(quietReason({ formats: ['UnicodeText', FORMAT_CLOUD], historyAllowed: null, cloudAllowed: null }), 'cloud-off');
 });
 
 test('a "0" value counts even when the format name is missing from the list', () => {
-  assert.equal(privacyReason({ formats: ['UnicodeText'], historyAllowed: false, cloudAllowed: null }), 'history-off');
+  assert.equal(quietReason({ formats: ['UnicodeText'], historyAllowed: false, cloudAllowed: null }), 'history-off');
 });
 
 test('an entry picked from clipboard history (Win+V) is not private, although Windows adds the "exclude" format to it', () => {
@@ -48,9 +62,9 @@ test('an entry picked from clipboard history (Win+V) is not private, although Wi
   assert.equal(privacyReason({ ...picked, formats: picked.formats.map((f) => f.toLowerCase()) }), null);
 });
 
-test('an explicit "not in history" or "not to the cloud" still wins, even on a history entry', () => {
-  assert.equal(privacyReason({ formats: ['UnicodeText', FORMAT_EXCLUDE, FORMAT_HISTORY_ITEM, FORMAT_HISTORY], historyAllowed: false, cloudAllowed: null }), 'history-off');
-  assert.equal(privacyReason({ formats: ['UnicodeText', FORMAT_EXCLUDE, FORMAT_HISTORY_ITEM, FORMAT_CLOUD], historyAllowed: null, cloudAllowed: false }), 'cloud-off');
+test('an explicit "not in history" or "not to the cloud" on a history entry makes it quiet', () => {
+  assert.equal(quietReason({ formats: ['UnicodeText', FORMAT_EXCLUDE, FORMAT_HISTORY_ITEM, FORMAT_HISTORY], historyAllowed: false, cloudAllowed: null }), 'history-off');
+  assert.equal(quietReason({ formats: ['UnicodeText', FORMAT_EXCLUDE, FORMAT_HISTORY_ITEM, FORMAT_CLOUD], historyAllowed: null, cloudAllowed: false }), 'cloud-off');
 });
 
 test('short text is analysed as one piece, unchanged', () => {
