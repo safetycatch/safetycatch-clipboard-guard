@@ -9,7 +9,7 @@ A small background guard for your Windows PC. It protects against two tricks tha
 Everything happens on your computer. Nothing is uploaded. There is no account and no telemetry.
 
 - **Who it is for:** ordinary Windows users, and the people who look after their computers.
-- **Status:** 0.5.4, a test version. Windows 10 and 11. Part of the [SafetyCatch](../README.md) suite; detection of dangerous commands comes from [safetycatch-engine](../safetycatch-engine/).
+- **Status:** 0.6.0, a test version. Windows 10 and 11. Part of the [SafetyCatch](../README.md) suite; detection of dangerous commands comes from [safetycatch-engine](../safetycatch-engine/).
 - **What it is not:** an antivirus. It guards two specific moments. Keep Microsoft Defender (or your antivirus) on.
 
 ## Install and run
@@ -19,13 +19,13 @@ You need Windows 10 or 11 and [Node.js](https://nodejs.org/) 22.18 or newer (the
 Open **Command Prompt** (Start, type `cmd`) and install it with one command. The line for the newest version is always on the [latest release](https://github.com/safetycatch/safetycatch-clipboard-guard/releases/latest).
 
 ```bat
-npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.5.4/safetycatch-clipboard-guard-0.5.4.tgz
+npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.6.0/safetycatch-clipboard-guard-0.6.0.tgz
 
 rem run the guard in this window (Ctrl+C stops it)
 safetycatch-desktop start
 ```
 
-To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.5.4.tgz -R safetycatch/safetycatch-clipboard-guard`.
+To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.6.0.tgz -R safetycatch/safetycatch-clipboard-guard`.
 
 If PowerShell answers "running scripts is disabled on this system", use Command Prompt instead: PowerShell blocks the small launcher files npm adds, Command Prompt does not.
 
@@ -93,6 +93,7 @@ Add `--lang es` (or `fr`, `pt`, `ar`, `hi`, `ur`, `id`) to any command for anoth
 - **A browser was started in remote-control mode**: a notification naming the browser, saying whether it was opened on your real profile, and what to do if it was not you (close the browser, scan for viruses, sign out everywhere, change passwords from another device).
 - **A remote-control program started** (AnyDesk, TeamViewer, Quick Assist, ScreenConnect, RustDesk, UltraViewer, LogMeIn Rescue, NetSupport, Chrome Remote Desktop and others): a calm notice, "AnyDesk just started. Who asked you to open it?", explaining that callers who pose as your bank, tech support or a refund department ask people to install exactly this, and what to do if that happened. Nothing is blocked or closed: these programs have honest uses, and only you know whether you asked for help. Programs already running when the guard starts, or starting in the first minute after it (with everything else at sign-in), are not reported, so a computer your IT department can reach does not get a notice at every sign-in. One notice per program per ten minutes; every start is in `safetycatch-desktop log`. Program names come from [LOLRMM](https://lolrmm.io) (Apache-2.0).
 - **A copied wallet address was swapped a moment later** (Bitcoin, Ethereum and other EVM chains, TRON, Litecoin, Dogecoin, TON, Monero, Solana): "Do not pay! A wallet address was swapped". In the default mode the swapped address is removed from the clipboard and replaced by a one-line notice. The alert says this is what clipper malware does and to scan the computer and check the address on a second device.
+- **A long code was replaced by a wallet address a moment later** (0.6.0): you copied a run of 26 to 110 letters and digits that is not an address (an id, a token, a hash), and within two seconds, with nothing in between, a valid address with the same start (`1`, `3`, `bc1`, `0x`, `T`, `L`, `M`, `D`, `A`, `4`, `8`, `ltc1`) took its place. Some clipper malware matches "this start plus many letters" loosely and swaps such codes too. The alert and the action are those of a swap. Solana and TON addresses have no fixed start, so they are not judged this way.
 - **A copied wallet address looks like one you copied earlier** (the same first 3 and last 4 characters, or the same first or last 6, but a different address): "Check this wallet address: it looks like another one", with how address poisoning works. The clipboard is left alone: only you know which address is right.
 - **A wallet recovery phrase is on the clipboard** (12 to 24 words from one of the ten BIP-39 lists, English, Spanish, French, Italian, Portuguese, Czech, Japanese, Korean and Chinese in both scripts, with a valid checksum, numbered or not): a warning that whoever gets the words can empty the wallet and that no real wallet, exchange or support person asks for them. In the default mode the phrase is taken off the clipboard after one minute, unless you copied something else first. Phrases copied from a password manager that marks them private are not seen at all.
 - **A wallet private key is on the clipboard** (Bitcoin's wallet import format, the 51 or 52 characters starting with 5, K or L, with a valid checksum): the same kind of warning and the same one-minute clearing as for a recovery phrase.
@@ -123,7 +124,7 @@ The clipboard holds passwords, private messages and bank details. The program is
 - Command-like text is analysed in memory by the engine.
 - **Clipboard text is never written to disk, never logged, never put into a notification and never sent anywhere.** The alert log contains the time, the level and rule names such as `cmd.combo.lure`. The log format has no field that could hold text.
 - Only when a dangerous command was replaced is its text kept, in memory, for `restoreMinutes`, so that you can restore it. It is forgotten after that time and when the guard stops.
-- Of a copied wallet address the guard keeps, in memory only, a salted hash and its first and last six characters (at most 64 addresses), to notice a swap or a look-alike. A recovery phrase is not kept at all: only the clipboard change number, to clear it after a minute. A private key is treated the same way. The log says `coin.swap`, `coin.lookalike`, `coin.phrase` or `coin.key`, never the address, the words or the key. A removed address, phrase or key cannot be restored.
+- Of a copied wallet address the guard keeps, in memory only, a salted hash and its first and last six characters (at most 64 addresses), to notice a swap or a look-alike. A recovery phrase is not kept at all: only the clipboard change number, to clear it after a minute. A private key is treated the same way. Of a long code that is not an address only its first four characters and the time are kept, in memory, until the next clipboard change. The log says `coin.swap`, `coin.swap-token`, `coin.lookalike`, `coin.phrase` or `coin.key`, never the address, the words or the key. A removed address, phrase or key cannot be restored.
 - Browser command lines and paths are looked at in memory only. The log gets the browser's name, its process number and the file name of the program that started it.
 
 **What is stored on disk** (all under `%APPDATA%\SafetyCatch\desktop\`, per user):
@@ -175,7 +176,7 @@ Please read these. A guard that overstates what it does is dangerous.
 - **Both spellings of a TON wallet count as one address** (the ones starting EQ and UQ), so copying one after the other is not a swap. Test-network addresses of any coin are ignored.
 - **Recovery phrases in the BIP-39 format only**, in its ten word lists. Electrum's and Monero's own phrase formats and phrases with a typo are not recognised.
 - **Private keys in Bitcoin's wallet import format and Solana's exported form** (since 0.5.4: 64 bytes in Base58, a seed followed by its own public key, which is checked, so a transaction signature is not mistaken for a key). An Ethereum private key is 64 hex digits, which is also what a file hash looks like, so it is not reported.
-- Copying two different addresses yourself within two seconds gives a false "swapped" alarm; the alert says so.
+- Copying two different addresses yourself within two seconds gives a false "swapped" alarm; the alert says so. The same holds for copying a long code and then an address with the same start (0.6.0).
 
 **The browser watch is a tripwire, not prevention**
 
@@ -203,7 +204,7 @@ A Node.js service makes every decision. A small PowerShell script (`helper/safet
 
 ```powershell
 pnpm run check      # typecheck + tests + build; must pass before a change is merged
-pnpm test           # 300+ tests; on Windows a few start the real helper (idle, no clipboard access)
+pnpm test           # 390+ tests; on Windows a few start the real helper (idle, no clipboard access)
 pnpm run smoke      # Windows only: real clipboard, real notification; saves and restores your clipboard text
 pnpm run pin-helper # after editing helper/*.ps1: update the pinned hashes
 ```

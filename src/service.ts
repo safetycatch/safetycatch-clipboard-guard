@@ -347,6 +347,7 @@ export class GuardService {
     const params = { level: outcome.level ?? 'high', rules: (outcome.rules ?? []).join(', ') };
     const coin = outcome.rules?.find((r) => r.startsWith('coin.'));
     if (coin === 'coin.swap') this.#say('svc.coin.swap', params);
+    else if (coin === 'coin.swap-token') this.#say('svc.coin.swaptoken', params);
     else if (coin === 'coin.lookalike') this.#say('svc.coin.lookalike', params);
     else if (coin === 'coin.phrase') this.#say('svc.coin.phrase');
     else if (coin === 'coin.key') this.#say('svc.coin.key');

@@ -271,6 +271,41 @@ export function walletAddress(text: string): WalletAddress | null {
   return null;
 }
 
+// 0.6.0: a single run of letters and digits of an address's length range. Clipper malware matches loose patterns
+// ("1" or "0x" plus 26 to about 100 letters or digits), so it also replaces ids, tokens and hashes that only look
+// like an address with one of its own (Check Point, 2026).
+const TOKEN_RE = /^[A-Za-z0-9]{26,110}$/;
+
+/** 0.6.0: the start of a long letters-and-digits token that is not a wallet address, or null. Only these few characters are kept. */
+export function tokenHead(text: string): string | null {
+  const s = text.trim();
+  if (!TOKEN_RE.test(s) || walletAddress(s) !== null || isPrivateKey(s)) return null;
+  return s.slice(0, 4);
+}
+
+/**
+ * 0.6.0: true when a token starting with `head` has the fixed start of this address ("1", "3", "bc1", "0x", "T",
+ * "L", "M", "D", "A", "4", "8", "ltc1"), the start a clipper's pattern keys on. Kinds with no fixed start
+ * (Solana, TON) never match: any token would.
+ */
+export function tokenMatchesAddress(head: string, address: WalletAddress): boolean {
+  const lower = head.toLowerCase();
+  switch (address.family) {
+    case 'evm':
+      return lower.startsWith('0x');
+    case 'bitcoin':
+      return address.canonical.startsWith('bc1') ? lower.startsWith('bc1') : head[0] === address.canonical[0];
+    case 'litecoin':
+      return address.canonical.startsWith('ltc1') ? lower.startsWith('ltc1') : head[0] === address.canonical[0];
+    case 'tron':
+    case 'dogecoin':
+    case 'monero':
+      return head[0] === address.canonical[0];
+    default:
+      return false;
+  }
+}
+
 /**
  * True when the text is a Bitcoin-style private key in wallet import format
  * (51 characters starting with 5, or 52 starting with K or L) with a valid

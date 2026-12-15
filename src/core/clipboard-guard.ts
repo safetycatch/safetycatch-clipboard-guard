@@ -13,6 +13,8 @@
 //     for a limited time, so that the person can deliberately restore it.
 //   - Of a copied wallet address only a salted hash and its first and last
 //     few characters are kept, in memory, to notice a swap or a look-alike.
+//   - Of a long code that is not an address only its first four characters and
+//     the time are kept, in memory, until the next change (0.6.0).
 
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -23,9 +25,9 @@ import { neutralText } from '../i18n/index.ts';
 import type { ClipboardEvent, NotifyRequest, NotifyResult, SetClipboardOptions, SetClipboardResult } from '../platform/adapter.ts';
 import { CLIPBOARD_TEXT_CAP } from '../product.ts';
 import { cleanRuleIds, type AlertAction, type AlertRecord } from './alert-log.ts';
-import { clipboardAlert, coinAlert, type ClipboardOutcome } from './alert-text.ts';
+import { clipboardAlert, coinAlert, type ClipboardOutcome, type CoinAlertInput } from './alert-text.ts';
 import { analysisWindows, privacyReason, quietReason, SELF_PROTECT_RULE, weakensGuard } from './clipboard-policy.ts';
-import { END_CHARS, isPrivateKey, isRecoveryPhrase, looksAlike, isBareAddress, walletAddress, type AddressFamily } from './crypto-clip.ts';
+import { END_CHARS, isPrivateKey, isRecoveryPhrase, looksAlike, isBareAddress, tokenHead, tokenMatchesAddress, walletAddress, type AddressFamily, type WalletAddress } from './crypto-clip.ts';
 import { looksLikeCommand, type PrefilterReason } from './prefilter.ts';
 
 type GuardAction =
@@ -164,6 +166,8 @@ export class ClipboardGuard {
   #salt = randomBytes(16);
   #addresses: KnownAddress[] = [];
   #lastAddress: (KnownAddress & { at: number }) | null = null;
+  /** 0.6.0: the previous change was a long code that is not an address (its first characters only). */
+  #lastToken: { head: string; at: number } | null = null;
   #phrase: { seq: number; at: number; kind: 'phrase' | 'key' } | null = null;
   lastAlertAt: number | null = null;
 
@@ -199,6 +203,7 @@ export class ClipboardGuard {
     this.#blocked = null;
     this.#addresses = [];
     this.#lastAddress = null;
+    this.#lastToken = null;
     this.#phrase = null;
   }
 
@@ -259,6 +264,9 @@ export class ClipboardGuard {
   async #decide(event: ClipboardEvent): Promise<GuardOutcome> {
     const config = this.#deps.config();
     if (config.mode === 'off') return { action: 'off' };
+    // 0.6.0: a code replaced by an address must be the very next change; anything else ends the watch.
+    const tokenBefore = this.#lastToken;
+    this.#lastToken = null;
     if (event.kind === 'private' || privacyReason(event) !== null) {
       this.#lastAddress = null;
       this.counters.private++;
@@ -276,7 +284,9 @@ export class ClipboardGuard {
 
     let coin: GuardOutcome | null = null;
     if (config.cryptoWatch && !quiet) {
-      coin = await this.#coin(event, text);
+      const head = tokenHead(text);
+      if (head !== null) this.#lastToken = { head, at: this.#deps.now() };
+      coin = await this.#coin(event, text, tokenBefore);
       // 0.5.4: a payment link can carry more text ("bitcoin:<address>/;<command>" still runs the command in a
       // shell), so only a bare address skips the command check.
       if (coin && isBareAddress(text)) return coin;
@@ -367,9 +377,9 @@ export class ClipboardGuard {
   }
 
   /** Wallet addresses, recovery phrases and private keys. Null when the text is none of these. */
-  async #coin(event: ClipboardEvent, text: string): Promise<GuardOutcome | null> {
+  async #coin(event: ClipboardEvent, text: string, tokenBefore: { head: string; at: number } | null): Promise<GuardOutcome | null> {
     const address = walletAddress(text);
-    if (address) return this.#address(event, address.family, address.canonical, address.body);
+    if (address) return this.#address(event, address, tokenBefore);
     const kind = isRecoveryPhrase(text) ? 'phrase' : isPrivateKey(text) ? 'key' : null;
     if (kind === null) return null;
     this.counters.analysed++;
@@ -386,26 +396,32 @@ export class ClipboardGuard {
     return this.#done({ action: 'warned', level: 'high', rules, repeated: false, notified });
   }
 
-  async #address(event: ClipboardEvent, family: AddressFamily, canonical: string, body: string): Promise<GuardOutcome> {
+  async #address(event: ClipboardEvent, address: WalletAddress, tokenBefore: { head: string; at: number } | null): Promise<GuardOutcome> {
+    const { family, canonical, body } = address;
     this.counters.analysed++;
     const now = this.#deps.now();
     const known: KnownAddress = { family, key: this.#hash(canonical), head: body.slice(0, END_CHARS), tail: body.slice(-END_CHARS) };
     const last = this.#lastAddress;
     this.#lastAddress = { ...known, at: now };
     const swapped = last !== null && last.family === family && last.key !== known.key && now - last.at >= 0 && now - last.at <= SWAP_WINDOW_MS;
-    const lookalike = !swapped && this.#addresses.some((a) => a.family === family && a.key !== known.key && looksAlike(a, known));
-    if (!swapped && !lookalike) {
+    // 0.6.0: a long code with the same start, replaced by a valid address within the same two seconds (clipper
+    // malware with a loose pattern). The code itself was never an address, so this is not a person copying two.
+    const swappedToken = !swapped && tokenBefore !== null && now - tokenBefore.at >= 0 && now - tokenBefore.at <= SWAP_WINDOW_MS && tokenMatchesAddress(tokenBefore.head, address);
+    const lookalike = !swapped && !swappedToken && this.#addresses.some((a) => a.family === family && a.key !== known.key && looksAlike(a, known));
+    if (!swapped && !swappedToken && !lookalike) {
       this.#remember(known);
       return { action: 'coin', level: 'safe' };
     }
     // After a swap the next copy is compared with the person's address again, not the criminal's.
     if (swapped) this.#lastAddress = { ...last, at: now };
-    const rules = [swapped ? 'coin.swap' : 'coin.lookalike'];
+    // The criminal's address is not remembered as one the person copied.
+    if (swappedToken) this.#lastAddress = null;
+    const rules = [swapped ? 'coin.swap' : swappedToken ? 'coin.swap-token' : 'coin.lookalike'];
     const config = this.#deps.config();
     const repeated = this.#repeated(canonical, now);
     let action: GuardAction = 'warned';
     let outcome: ClipboardOutcome = 'warned';
-    if (swapped && config.mode === 'neutralize') {
+    if ((swapped || swappedToken) && config.mode === 'neutralize') {
       try {
         const { replaced } = await this.#deps.setClipboardText(neutralText(this.#deps.locale(), 'coin.neutral'), { markPrivate: true, ifSeq: event.seq });
         if (!replaced) {
@@ -425,7 +441,7 @@ export class ClipboardGuard {
       return { action, level: 'high', rules, repeated: true, notified: false };
     }
     this.#log(action === 'neutralized' ? 'neutralized' : action === 'warned' ? 'warned' : 'neutralize-failed', 'high', rules);
-    const notified = await this.#alert(swapped ? 'swap' : 'lookalike', outcome);
+    const notified = await this.#alert(swapped ? 'swap' : swappedToken ? 'swap-token' : 'lookalike', outcome);
     return this.#done({ action, level: 'high', rules, repeated: false, notified });
   }
 
@@ -433,7 +449,7 @@ export class ClipboardGuard {
     this.#addresses = [known, ...this.#addresses.filter((a) => a.key !== known.key)].slice(0, KNOWN_ADDRESSES);
   }
 
-  async #alert(kind: 'swap' | 'lookalike' | 'phrase' | 'key', outcome: ClipboardOutcome): Promise<boolean> {
+  async #alert(kind: CoinAlertInput['kind'], outcome: ClipboardOutcome): Promise<boolean> {
     this.counters.alerts++;
     this.lastAlertAt = this.#deps.now();
     try {

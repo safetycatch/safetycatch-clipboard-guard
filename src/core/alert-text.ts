@@ -81,7 +81,7 @@ export function clipboardAlert(input: ClipboardAlertInput): NotifyRequest {
 
 export interface CoinAlertInput {
   locale: string;
-  kind: 'swap' | 'lookalike' | 'phrase' | 'key';
+  kind: 'swap' | 'swap-token' | 'lookalike' | 'phrase' | 'key';
   outcome: ClipboardOutcome;
   /** When a recovery phrase or private key is taken off the clipboard. */
   clearSeconds: number;
@@ -100,6 +100,11 @@ export function coinAlert(input: CoinAlertInput): NotifyRequest {
     body = t(locale, outcome === 'neutralized' ? 'coin.swap.body.neutralized' : outcome === 'warned' ? 'coin.swap.body.warned' : 'coin.swap.body.failed');
     why = t(locale, 'coin.swap.why');
     steps = [t(locale, 'coin.swap.long.do'), t(locale, 'coin.swap.long.ok')];
+  } else if (kind === 'swap-token') {
+    title = t(locale, 'coin.swap.title');
+    body = t(locale, outcome === 'neutralized' ? 'coin.swaptoken.body.neutralized' : outcome === 'warned' ? 'coin.swaptoken.body.warned' : 'coin.swaptoken.body.failed');
+    why = t(locale, 'coin.swap.why');
+    steps = [t(locale, 'coin.swap.long.do'), t(locale, 'coin.swaptoken.long.ok')];
   } else if (kind === 'lookalike') {
     title = t(locale, 'coin.lookalike.title');
     body = t(locale, 'coin.lookalike.body');

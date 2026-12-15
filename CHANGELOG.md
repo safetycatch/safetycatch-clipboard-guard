@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
+### Added
+
+- **`coin.swap-token`: a long code replaced by a wallet address.** Check Point's 2026 report on a clipboard hijacker shows it matching loose patterns ("1" or "0x" plus 26 to about 100 letters or digits), so it also swaps ids, tokens and hashes that only look like an address. When one clipboard change is a single run of 26 to 110 letters and digits that is not a valid address or key, and the very next change, at most two seconds later, is a checksum-valid address with the same fixed start (`1`, `3`, `bc1`, `0x`, `T`, `L`, `M`, `D`, `A`, `4`, `8`, `ltc1`), the guard acts as on a swap: it removes the address in the default mode, warns in warn mode, and the alert says a long code was replaced. A private or "not in history" copy, or any other change in between, ends the watch. Solana and TON addresses have no fixed start and are not judged this way. Of the code only its first four characters and the time are kept, in memory, until the next change. The alert texts exist in all 8 languages (machine translation, like the other alerts).
+- 7 tests (391 in all).
+
 ## [0.5.4] - 2026-12-15
 
 Fixes from the third audit (multi-agent code review with an independent check of every finding).
