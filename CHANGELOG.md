@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-16
+
+### Changed
+
+- Built with engine 0.1.34 (`1a7c37d`, pinned in `engine.lock.json`). For copied commands this means: a download piped into a shell is now caught when the shell or downloader name is split by an empty quote pair, partly quoted, written with a backslash inside it, or given as a `?` pattern after the pipe; and PowerShell command names built from letters picked out of a string (the stock Invoke-Obfuscation forms) are seen as running code. The engine's honest-command false alarms on its benchmark are unchanged (54 of 21,102 on the test split).
+
 ## [0.7.0] - 2026-12-16
 
 Fixes from the round-4 review (multi-agent audit with an independent check of every finding).
