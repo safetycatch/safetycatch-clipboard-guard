@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-17
+
+### Changed
+
+- Built with detection engine 0.1.37 (`engine.lock.json` pins commit `a471234`; 0.7.4 was built with 0.1.36). What changes for copied commands: a command that pairs an official installer address with a download from an unlisted host in another part (after `;`, `&&`, `||` or a new line) is no longer rated "official installer"; up to 12 encoded payloads in one command are decoded (was 5), and a command with more is marked as not fully checked instead of passing on the first ones. The engine's link, page and download changes do not affect this guard (it checks commands only).
+- Checked with the unit tests (401 pass), the type check, knip and the build. The real-desktop smoke run (`pnpm run smoke`) was not run for this release: the Windows clipboard on the test PC stayed locked by another program for more than ten minutes, and the smoke run stops without changing anything in that case.
+
 ## [0.7.4] - 2026-12-17
 
 Documentation fixes from the independent review of 0.7.2 and 0.7.3. No change to what the guard does.
