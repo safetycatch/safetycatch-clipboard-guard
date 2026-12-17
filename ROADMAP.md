@@ -1,21 +1,20 @@
 # Roadmap
 
-Version 0.1 is a working guard built from parts that run on a locked-down Windows machine without compiling anything: a Node.js service and a PowerShell helper. That choice has costs (polling, two processes, an unsigned script, no protection against local malware). The roadmap is mostly about removing them.
+The guard (0.7.x) is built from parts that run on a locked-down Windows machine without compiling anything: a Node.js service and a PowerShell helper. That choice has costs (polling, two processes, an unsigned script, no protection against local malware). The roadmap is mostly about removing them.
 
 ## Next milestones
 
-### 0.2: close the gaps found while building 0.1
+### Next (0.8.x): Windows gaps that are still open
 
 - **Remove the blocked command from Windows clipboard history.** Today the command stays in the Win+V list after the clipboard was cleaned, and picking it there pastes it at once. The Windows Runtime has `Clipboard.GetHistoryItemsAsync` and `DeleteItemFromHistory`. Open questions to settle first: finding the right entry means reading the text of history entries (a privacy cost; compare by salted hash inside the helper and never send other entries to the service), and whether the API is available to a program that is not in the foreground.
-- **Notice the paste target, not only the copy.** Detect the Run box (`#32770` with the "Run" title), File Explorer's address bar, or a terminal window gaining focus within a few seconds of a suspicious copy, and show the alert right there. Found during 0.1: `GetForegroundWindow`, `GetClassName` and `GetWindowThreadProcessId` are reachable from PowerShell through signed .NET Framework assemblies without compiled code, but only through internal classes; decide whether that is acceptable before the native service exists.
-- **Do Not Disturb.** Detect that Windows is hiding notification banners and switch to the on-top window automatically for alerts.
+- **Notice the paste target, not only the copy.** Detect the Run box (`#32770` with the "Run" title), File Explorer's address bar, or a terminal window gaining focus within a few seconds of a suspicious copy, and show the alert right there. Found while building the first version: `GetForegroundWindow`, `GetClassName` and `GetWindowThreadProcessId` are reachable from PowerShell through signed .NET Framework assemblies without compiled code, but only through internal classes; decide whether that is acceptable before the native service exists.
+- **Do Not Disturb.** Partly done in 0.7.0: with `notify: auto` an alert that is the only protection also opens a window, whether or not banners are hidden. Still open: detecting that Windows hides banners, so every alert can switch to the window.
 - **Trust list with friction.** "Do not flag this exact text again" and "this program may start my browser with remote debugging", each stored as a salted hash or a signed-publisher name, each added only after the typed code.
 - **Tray icon** with status (running, paused, last alert), a pause-for-10-minutes item behind a confirmation, and "open log". Needs a message loop of its own, which is another reason for the native service.
 - **Session-revocation checklist after an infection.** A guided list that opens after a browser alert or on request: for each major service (Google, Microsoft, Apple, Facebook, Discord, Steam, banks, crypto exchanges) the official "sign out of all devices" page, password and second-factor reset order, what to check for (new forwarding rules, new passkeys, new app passwords), and a note on which sessions survive a password change. Offline, link-only, no account access by the tool.
-- **A notification icon and a proper app identity** (a signed, packaged identity would also make our notifications harder to imitate).
-- **Engine feedback** from this project (see below).
+- **A notification icon and a signed app identity.** Windows already shows the name "SafetyCatch" on notifications (a per-user AppUserModelId key, see README). Still open: an icon, and a signed, packaged identity, which would also make our notifications harder to imitate (code signing is an owner decision).
 
-### 0.3: macOS and Linux adapters
+### Later (0.x): macOS and Linux adapters
 
 The decision logic is pure and already runs on every platform in CI; only `PlatformAdapter` has to be implemented.
 
@@ -28,7 +27,7 @@ The decision logic is pure and already runs on every platform in CI; only `Platf
 Replace the PowerShell helper, and eventually the Node service, with one small native program:
 
 - **Rust, code-signed** (SignPath Foundation offers free signing for open-source projects; reproducible builds and signed releases with provenance go with it). Signing is also what makes the tool usable where only signed code may run.
-- **Event-driven clipboard listener** (`AddClipboardFormatListener`): no polling, reaction within milliseconds, no contention with other programs, and the owner window of the clipboard (which program copied this?) as an extra signal. (Since the clean-up after 0.1.0 the helper already reads `GetClipboardSequenceNumber` and opens the clipboard only when it changed; it still polls.)
+- **Event-driven clipboard listener** (`AddClipboardFormatListener`): no polling, reaction within milliseconds, no contention with other programs, and the owner window of the clipboard (which program copied this?) as an extra signal. (The helper already reads `GetClipboardSequenceNumber` and opens the clipboard only when it changed; it still polls.)
 - **Retire PowerShell without a native program?** Node 26 has an experimental built-in `node:ffi` module that can call `user32.dll` from inside the signed `node.exe`. It could poll the clipboard sequence number from the service itself and remove the 70 to 85 MB PowerShell process. Untested here (the development PC has Node 24), labelled unsafe and experimental; check it on target PCs first.
 - **Process-creation events** instead of polling the process list, so short-lived launches are not missed.
 - **File-access monitoring of browser cookie and password stores**: alert (and where the platform allows, block) when a program that is not the browser opens `Cookies`, `Login Data`, `Local State`, `Web Data`, `key4.db`, `logins.json`, wallet-extension folders, Discord/Telegram/Steam tokens, or AI-tool credentials. Mechanisms: ETW file and process providers or a minifilter on Windows, Endpoint Security on macOS, fanotify or eBPF LSM on Linux. The detection logic exists today only for experts (Fibratus rules, Sigma `file_access` rules, Elastic's rules, Santa's File Access Authorization `ChromeCookies` example); the missing piece is a plain-language prompt for ordinary people.
