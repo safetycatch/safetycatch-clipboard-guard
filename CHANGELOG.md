@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-17
+
+### Changed
+
+- Built with detection engine 0.1.38 (`engine.lock.json` pins its commit; 0.7.5 was built with 0.1.37). What changes for copied commands: a command is rated "official installer" only when every host it fetches from, in any part of it (also inside `$(...)` or backquotes, as a bare host name or as a value of an option), is a listed installer address; before, an unlisted fetch could hide in a part the 0.1.37 check did not split on. The engine's link and download changes do not affect this guard (it checks commands only).
+- Checked with the unit tests (401 pass), the type check, knip and the build. The real-desktop smoke run (`pnpm run smoke`) was tried once for this release and stopped without changing anything: the Windows clipboard on the test PC was still held open by another program.
+
 ## [0.7.5] - 2026-12-17
 
 ### Changed
