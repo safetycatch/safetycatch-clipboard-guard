@@ -48,16 +48,13 @@ Replace the PowerShell helper, and eventually the Node service, with one small n
 - **Group-policy and settings advice** for people who never use the Run box: a one-page guide to turning it off, in plain language (Microsoft's advice exists but is written for administrators).
 - **Independent evaluation**: a labelled set of real clipboard payloads and real stealer launch lines maintained with outside researchers, with false-alarm measurements from volunteers who are developers.
 
-## Known gaps in 0.1
+## Known gaps
 
-See README "Limitations". In short: polling race; clipboard history; text only; rules can be studied; the browser watch sees launches, not theft; no protection once malware runs as the user; Windows only; unsigned; translations unreviewed.
+The current list is in README "Limitations" (polling race; clipboard history; text only; rules can be studied; the browser watch sees launches, not theft; no protection once malware runs as the user; Windows only; unsigned; translations unreviewed).
 
-## Feedback for safetycatch-engine (found while building this)
+## Feedback for safetycatch-engine
 
-- `analyzeCommand` rates text containing "I am not a robot" style wording as **high** even when the text is an ordinary sentence with no command in it (rule `cmd.fake-verification-text` alone). The desktop guard works around this by requiring something command-like next to the wording; a tag or a separate lower level in the engine would be cleaner.
-- `translate(key, locale)` without parameters returns the title with its placeholders removed ("Official installer command for "), so a caller cannot tell from the result that the title needs parameters. The desktop guard uses `listRules()` to find titles without placeholders. An exported helper ("is this title static?") would help.
-- A bare link is analysed as a command and can be rated on URL signals alone; consumers that look at clipboard text need to decide what to do with plain links (this guard drops them before analysis).
-- Python and Node one-liners that download and execute are not covered yet (already listed in the engine's own limitations).
+The notes written while building the first version (0.1, November 2026) were answered by later engine releases: wording such as "I am not a robot" alone is rated low since engine 0.1.1, and Python and Node download-and-run one-liners are covered since 0.1.15 and 0.1.18. The guard still drops bare links before analysis on purpose. The history is kept in the suite's [engine feedback archive](https://github.com/safetycatch/safetycatch/blob/main/docs/archive/ENGINE-FEEDBACK.md); new engine requests go to the engine's issue tracker.
 
 ## Prior art looked at (from the suite's research notes, 26 Nov 2026)
 

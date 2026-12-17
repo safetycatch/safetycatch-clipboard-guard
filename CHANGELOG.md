@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-17
+
+Documentation fixes from the independent review of 0.7.2 and 0.7.3. No change to what the guard does.
+
+### Fixed
+
+- **README version lines were left at 0.7.2** after 0.7.3 (Status line, download address, attestation command, sample start-up line). `scripts/check-docs.ts` now fails when any of them names another version than package.json, and when a path written in backticks leaves the repository.
+- **ROADMAP was still framed around version 0.1** ("Known gaps in 0.1") and repeated engine feedback from November that later engine releases answered. The gaps now point to README "Limitations", and the old feedback links to the suite's archive.
+
 ## [0.7.3] - 2026-12-17
 
 ### Changed

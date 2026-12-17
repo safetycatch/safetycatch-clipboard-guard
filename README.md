@@ -9,7 +9,7 @@ A small background guard for your Windows PC. It protects against two tricks tha
 Everything happens on your computer. Nothing is uploaded. There is no account and no telemetry.
 
 - **Who it is for:** ordinary Windows users, and the people who look after their computers.
-- **Status:** 0.7.2, a test version. Windows 10 and 11. Part of the [SafetyCatch](https://github.com/safetycatch/safetycatch#readme) suite; detection of dangerous commands comes from [safetycatch-engine](https://github.com/safetycatch/safetycatch-engine).
+- **Status:** 0.7.4, a test version. Windows 10 and 11. Part of the [SafetyCatch](https://github.com/safetycatch/safetycatch#readme) suite; detection of dangerous commands comes from [safetycatch-engine](https://github.com/safetycatch/safetycatch-engine).
 - **What it is not:** an antivirus. It guards two specific moments. Keep Microsoft Defender (or your antivirus) on.
 
 ## Install and run
@@ -19,13 +19,13 @@ You need Windows 10 or 11 and [Node.js](https://nodejs.org/) 22.18 or newer (the
 Open **Command Prompt** (Start, type `cmd`) and install it with one command. The line for the newest version is always on the [latest release](https://github.com/safetycatch/safetycatch-clipboard-guard/releases/latest).
 
 ```bat
-npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.7.2/safetycatch-clipboard-guard-0.7.2.tgz
+npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.7.4/safetycatch-clipboard-guard-0.7.4.tgz
 
 rem run the guard in this window (Ctrl+C stops it)
 safetycatch-desktop start
 ```
 
-To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.7.2.tgz -R safetycatch/safetycatch-clipboard-guard`. The package also holds `dist/BUILDINFO.json`, which names the detection engine version and commit it was built and tested with (pinned in `engine.lock.json`).
+To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.7.4.tgz -R safetycatch/safetycatch-clipboard-guard`. The package also holds `dist/BUILDINFO.json`, which names the detection engine version and commit it was built and tested with (pinned in `engine.lock.json`).
 
 If PowerShell answers "running scripts is disabled on this system", use Command Prompt instead: PowerShell blocks the small launcher files npm adds, Command Prompt does not.
 
@@ -42,7 +42,7 @@ cd safetycatch-clipboard-guard; pnpm install --frozen-lockfile;  pnpm run build
 node dist\safetycatch-desktop.mjs start
 ```
 
-You will see a line such as `SafetyCatch Desktop 0.7.2 is running. Clipboard guard: remove dangerous commands and warn. Browser watch: on.` Leave the window open, or let it start by itself when you sign in (next section).
+You will see a line such as `SafetyCatch Desktop 0.7.4 is running. Clipboard guard: remove dangerous commands and warn. Browser watch: on.` Leave the window open, or let it start by itself when you sign in (next section).
 
 If you built it from source, `safetycatch-desktop` in the examples below means `node dist\safetycatch-desktop.mjs`.
 
