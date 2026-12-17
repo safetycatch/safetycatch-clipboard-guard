@@ -215,7 +215,7 @@ The smoke run refuses to start unless called through `pnpm run smoke`, and stops
 
 | Package | Version | License | Why |
 |---|---|---|---|
-| [safetycatch-engine](https://github.com/safetycatch/safetycatch-engine) | 0.1.34, pinned by commit in `engine.lock.json` (`link:../safetycatch-engine` during development) | Apache-2.0, rules CC-BY-4.0 | Analyses clipboard text as a possible paste-and-run command and provides the translated rule titles. Pure TypeScript, no network. Bundled into the program file in `dist/` together with its one dependency, `tldts` 7.6.4 (MIT; Public Suffix List data, MPL-2.0). |
+| [safetycatch-engine](https://github.com/safetycatch/safetycatch-engine) | 0.1.36, pinned by commit in `engine.lock.json` (`link:../safetycatch-engine` during development) | Apache-2.0, rules CC-BY-4.0 | Analyses clipboard text as a possible paste-and-run command and provides the translated rule titles. Pure TypeScript, no network. Bundled into the program file in `dist/` together with its one dependency, `tldts` 7.6.4 (MIT; Public Suffix List data, MPL-2.0). |
 | [@scure/bip39](https://github.com/paulmillr/scure-bip39) | 2.4.0 (exact) | MIT | Only its ten BIP-39 word lists are bundled (about 0.4 MB of the program file), to recognise recovery phrases; the checksum is computed with Node's own SHA-256. Released 2026-08-28. |
 | [@noble/hashes](https://github.com/paulmillr/noble-hashes) | 2.4.0 (exact) | MIT | Keccak-256, the hash in a Monero address's checksum (Node's own SHA-3 is a different function). Already a dependency of @scure/bip39. No dependencies of its own. Released 2026-08-27. |
 

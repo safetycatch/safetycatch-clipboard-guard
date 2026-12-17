@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-17
+
+### Changed
+
+- Built with detection engine 0.1.36 (`engine.lock.json` pins commit `1f65daf`; 0.7.2 was built with 0.1.34). What changes for copied commands: a command with more than ten addresses, where ten listed installers came first, is no longer rated "official installer" when a later address is a foreign download piped into a shell; engine 0.1.35's UPI wording does not affect this guard (it checks commands only).
+
 ## [0.7.2] - 2026-12-17
 
 ### Fixed
