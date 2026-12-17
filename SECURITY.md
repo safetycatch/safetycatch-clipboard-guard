@@ -28,7 +28,8 @@ Detection gaps (a paste-and-run command that is not flagged, a browser launch th
 ## Supported versions
 
 | Version | Supported |
-| --- | --- |
-| 0.1.x | Yes |
+|---|---|
+| 0.7.x (latest) | yes |
+| older | no |
 
 Only the latest release receives fixes.

@@ -122,6 +122,20 @@ const GUARD_PROCESS_RE = near(NAMES_GUARD, PROCESS_END);
 
 /** True when the text contains a command that would switch off or weaken the guard. */
 export function weakensGuard(text: string): boolean {
-  const t = text.length > 20_000 ? text.slice(0, 20_000) : text;
+  // 0.7.2 (round-5 GRD-F5): the check used to stop at 20,000 characters while the engine reads up to six 100,000-
+  // character windows, so filler in front of the command hid it from this rule. Every pattern needs the word
+  // "safetycatch", so only the text around each occurrence is tested, over the same span the engine analyses and
+  // with the same shortening of blank padding. That keeps the work linear in the text length.
+  const t = analysisWindows(text).join('\n');
+  const lower = t.toLowerCase();
+  let from = 0;
+  for (let n = 0; n < 200; n++) {
+    const at = lower.indexOf('safetycatch', from);
+    if (at === -1) return false;
+    const piece = t.slice(Math.max(0, at - 700), at + 700);
+    if (SELF_TAMPER_RE.test(piece) || GUARD_FILES_RE.test(piece) || GUARD_PROCESS_RE.test(piece)) return true;
+    from = at + 1;
+  }
+  // More than 200 mentions: test the whole analysed span once (bounded patterns, capped text).
   return SELF_TAMPER_RE.test(t) || GUARD_FILES_RE.test(t) || GUARD_PROCESS_RE.test(t);
 }

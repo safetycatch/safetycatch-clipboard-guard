@@ -24,7 +24,7 @@ Thank you for helping. This program reads the clipboard, so changes are reviewed
 | `pnpm run knip` | Lists unused files, exports and dependencies with [Knip](https://knip.dev) (fetched by `pnpm dlx`, not a dependency; CI runs it on Linux) |
 | `pnpm run pin-helper` | Recompute the SHA-256 of `helper/*.ps1` into `src/platform/windows/pinned.ts` (`-- --check` only verifies) |
 | `pnpm run smoke` | Windows only, on a real desktop: real clipboard, real notification. Saves and restores your clipboard text; refuses if it could not restore what is there. Never runs in CI. |
-| `npm start` | Run the guard from source |
+| `pnpm start` | Run the guard from source |
 
 Run from source with a separate data folder so you do not disturb an installed guard:
 

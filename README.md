@@ -9,7 +9,7 @@ A small background guard for your Windows PC. It protects against two tricks tha
 Everything happens on your computer. Nothing is uploaded. There is no account and no telemetry.
 
 - **Who it is for:** ordinary Windows users, and the people who look after their computers.
-- **Status:** 0.7.1, a test version. Windows 10 and 11. Part of the [SafetyCatch](../README.md) suite; detection of dangerous commands comes from [safetycatch-engine](../safetycatch-engine/).
+- **Status:** 0.7.2, a test version. Windows 10 and 11. Part of the [SafetyCatch](https://github.com/safetycatch/safetycatch#readme) suite; detection of dangerous commands comes from [safetycatch-engine](https://github.com/safetycatch/safetycatch-engine).
 - **What it is not:** an antivirus. It guards two specific moments. Keep Microsoft Defender (or your antivirus) on.
 
 ## Install and run
@@ -19,13 +19,13 @@ You need Windows 10 or 11 and [Node.js](https://nodejs.org/) 22.18 or newer (the
 Open **Command Prompt** (Start, type `cmd`) and install it with one command. The line for the newest version is always on the [latest release](https://github.com/safetycatch/safetycatch-clipboard-guard/releases/latest).
 
 ```bat
-npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.7.1/safetycatch-clipboard-guard-0.7.1.tgz
+npm install -g https://github.com/safetycatch/safetycatch-clipboard-guard/releases/download/v0.7.2/safetycatch-clipboard-guard-0.7.2.tgz
 
 rem run the guard in this window (Ctrl+C stops it)
 safetycatch-desktop start
 ```
 
-To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.7.1.tgz -R safetycatch/safetycatch-clipboard-guard`. The package also holds `dist/BUILDINFO.json`, which names the detection engine version and commit it was built and tested with (pinned in `engine.lock.json`).
+To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-clipboard-guard-0.7.2.tgz -R safetycatch/safetycatch-clipboard-guard`. The package also holds `dist/BUILDINFO.json`, which names the detection engine version and commit it was built and tested with (pinned in `engine.lock.json`).
 
 If PowerShell answers "running scripts is disabled on this system", use Command Prompt instead: PowerShell blocks the small launcher files npm adds, Command Prompt does not.
 
@@ -42,7 +42,7 @@ cd safetycatch-clipboard-guard; pnpm install --frozen-lockfile;  pnpm run build
 node dist\safetycatch-desktop.mjs start
 ```
 
-You will see a line such as `SafetyCatch Desktop 0.4.0 is running. Clipboard guard: remove dangerous commands and warn. Browser watch: on.` Leave the window open, or let it start by itself when you sign in (next section).
+You will see a line such as `SafetyCatch Desktop 0.7.2 is running. Clipboard guard: remove dangerous commands and warn. Browser watch: on.` Leave the window open, or let it start by itself when you sign in (next section).
 
 If you built it from source, `safetycatch-desktop` in the examples below means `node dist\safetycatch-desktop.mjs`.
 
@@ -215,7 +215,7 @@ The smoke run refuses to start unless called through `pnpm run smoke`, and stops
 
 | Package | Version | License | Why |
 |---|---|---|---|
-| [safetycatch-engine](../safetycatch-engine/) | 0.1.33 (`link:../safetycatch-engine`) | Apache-2.0, rules CC-BY-4.0 | Analyses clipboard text as a possible paste-and-run command and provides the translated rule titles. Pure TypeScript, no network. Bundled into the program file in `dist/` together with its one dependency, `tldts` 7.6.0 (MIT; Public Suffix List data, MPL-2.0). |
+| [safetycatch-engine](https://github.com/safetycatch/safetycatch-engine) | 0.1.34, pinned by commit in `engine.lock.json` (`link:../safetycatch-engine` during development) | Apache-2.0, rules CC-BY-4.0 | Analyses clipboard text as a possible paste-and-run command and provides the translated rule titles. Pure TypeScript, no network. Bundled into the program file in `dist/` together with its one dependency, `tldts` 7.6.4 (MIT; Public Suffix List data, MPL-2.0). |
 | [@scure/bip39](https://github.com/paulmillr/scure-bip39) | 2.4.0 (exact) | MIT | Only its ten BIP-39 word lists are bundled (about 0.4 MB of the program file), to recognise recovery phrases; the checksum is computed with Node's own SHA-256. Released 2026-08-28. |
 | [@noble/hashes](https://github.com/paulmillr/noble-hashes) | 2.4.0 (exact) | MIT | Keccak-256, the hash in a Monero address's checksum (Node's own SHA-3 is a different function). Already a dependency of @scure/bip39. No dependencies of its own. Released 2026-08-27. |
 

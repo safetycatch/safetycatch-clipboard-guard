@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-17
+
+### Fixed
+
+- **Filler in front of a guard-tampering line hid it from the self-protection check (round-5 finding GRD-F5).** `desktop.self-protect` read only the first 20,000 characters, while the engine analyses up to six windows of 100,000. A line that stops the guard, deletes its files or removes its start-up entry, placed after ordinary text, was not raised to high by this rule. The check now covers the same span as the engine, with the same shortening of long blank padding, and tests only the text around each mention of SafetyCatch, so it stays linear in the length of the text.
+- README: the sample start-up line, the engine version (0.1.34, pinned in `engine.lock.json`) and the tldts version were out of date (GRD-F10); links to the engine and suite repositories now use their GitHub addresses.
+
+### Added
+
+- `AGENTS.md` (rules for coding agents) and `scripts/check-docs.ts`, run by `pnpm run check` and therefore in CI: the version has a CHANGELOG heading, SECURITY.md names the current release line, repository-relative links resolve, and the scripts AGENTS.md names exist. SECURITY.md now names 0.7.x.
+
+### Checked
+
+- `test/audit-0.7.2.test.ts` (3 tests). Engine unchanged (0.1.34).
+
 ## [0.7.1] - 2026-12-16
 
 ### Changed
